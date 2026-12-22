@@ -4,10 +4,10 @@
   **Лаунчер и ядро совместимости для Windows x64**
 
   [![Сборка Windows](https://github.com/xenone-beta/FLOW/actions/workflows/flow.yml/badge.svg?branch=main)](https://github.com/xenone-beta/FLOW/actions/workflows/flow.yml)
-  [![Скачать FLOW](https://img.shields.io/badge/Скачать-Windows_x64-61efb3?style=flat-square&logo=github&labelColor=192321)](https://github.com/xenone-beta/FLOW/releases)
+  [![Скачать FLOW](https://img.shields.io/badge/Скачать-0.1.5_ALPHA-61efb3?style=flat-square&logo=github&labelColor=192321)](https://github.com/xenone-beta/FLOW/releases/download/v0.1.5-alpha/FLOW-0.1.5-ALPHA-win64.zip)
   [![Лицензия GPL 3.0](https://img.shields.io/badge/License-GPL_3.0-a6c9ff?style=flat-square&labelColor=192321)](LICENSE)
 
-  **[⬇ Скачать для Windows](https://github.com/xenone-beta/FLOW/releases)** · [Все версии](https://github.com/xenone-beta/FLOW/releases) · [Что нового](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/xenone-beta/FLOW/issues/new)
+  **[⬇ Скачать для Windows](https://github.com/xenone-beta/FLOW/releases/download/v0.1.5-alpha/FLOW-0.1.5-ALPHA-win64.zip)** · [Все версии](https://github.com/xenone-beta/FLOW/releases) · [Что нового](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/xenone-beta/FLOW/issues/new)
 </div>
 
 FLOW помогает проверить готовность ПК, подобрать графику под видеокарту и запустить игру. На главной видны активный профиль, разрешение, лимит FPS, расчётный расход видеопамяти и время в игре.
@@ -17,7 +17,7 @@ FLOW помогает проверить готовность ПК, подобр
 
 ## 🚀 Первый запуск
 
-1. Скачайте **FLOW-…-ALPHA-win64.zip** из [релиза](https://github.com/xenone-beta/FLOW/releases). Архивы **Source code** предназначены для разработки.
+1. Скачайте **FLOW-0.1.5-ALPHA-win64.zip** из [релиза](https://github.com/xenone-beta/FLOW/releases/tag/v0.1.5-alpha). Архивы **Source code** предназначены для разработки.
 2. Распакуйте ZIP в отдельную папку. Оставьте рядом `flow-launcher.exe`, `flow.exe` и папку `shader-replace`.
 3. Откройте **`flow-launcher.exe`** и укажите папку с игрой. Если сохранились настройки предыдущей версии, проверьте путь к новому `flow.exe`.
 4. Откройте **Система**, проверьте компоненты и устраните ошибки, мешающие запуску. При включённой автоустановке FLOW может загрузить недостающие компоненты.
