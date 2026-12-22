@@ -1,3 +1,4 @@
+import { lite } from '../../flow'
 import { evaluateConfigFit, type ConfigFit } from '../../budget'
 import { compactMemoryPreset, graphicsPresets, matchesPreset, presetHistory } from '../../graphics-presets'
 import { t } from '../../i18n'
@@ -28,7 +29,7 @@ export function renderGraphicsTop(fit: ConfigFit): string {
   const history = presetHistory(current?.id)
   const entry = current ?? presets.find(item => item.id === history?.id) ?? presets.find(item => item.id === 'balanced')!
   const pending = state.hardwarePending || !state.settingsLoaded
-  const art = (id: string) => `<canvas width="264" height="264" data-art="${id}" aria-hidden="true"></canvas>`
+  const art = (id: string) => lite() ? "" : `<canvas width="264" height="264" data-art="${id}" aria-hidden="true"></canvas>`
   const edit = compactMemoryPreset()
   const measure = (detail: string) => evaluateConfigFit(state.hardware,
     { ...state.config, launch: { ...state.config.launch, ...edit.launch } },

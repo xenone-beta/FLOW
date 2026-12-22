@@ -155,6 +155,7 @@ impl Runner {
             history: self.history.clone(),
             status: Status::starting(kind),
         };
+        let recovery = base.join("flow-last-good.json");
         let runner = self.clone();
         output.message(format!("Starting {}", kind.label()));
         thread::spawn(move || {
@@ -261,6 +262,13 @@ impl Runner {
                 }
             };
             output.note(&message);
+            if kind == Kind::Play && !output.status.failed && !output.status.cancelled {
+                let mut snapshot = config.clone();
+                snapshot.active_profile = "FLOW Recovery".into();
+                if let Err(error) = crate::profiles::export(snapshot, &recovery) {
+                    output.note(format!("FLOW Recovery: {error}"));
+                }
+            }
             operation.finish(output.status, message, |status| {
                 let _ = output.app.emit("process-status", status);
             });

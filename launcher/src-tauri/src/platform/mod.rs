@@ -27,7 +27,7 @@ pub(crate) fn authorize_update() -> Reply<()> {
     if UPDATES {
         Ok(())
     } else {
-        Err("FLOW ALPHA: automatic updates disabled".into())
+        Err("FLOW BETA: automatic updates disabled".into())
     }
 }
 pub(crate) fn runtime_allowed(id: &str) -> bool {
@@ -62,7 +62,7 @@ pub(crate) fn capabilities(base: &Path, c: &Config) -> Capabilities {
     let root = c.paths.larp_exe.parent().map(Path::to_owned);
     let facts = Capabilities {
         update_mode: if UPDATES { "automatic" } else { "manual" },
-        archive: "FLOW-0.1.5-ALPHA-win64.zip",
+        archive: "FLOW-0.2.0-BETA-win64.zip",
         profile: true,
         agility: true,
         shortcut: true,

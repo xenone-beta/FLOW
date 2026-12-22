@@ -1,4 +1,4 @@
-import { recordStatus, played } from './flow'
+import { recordStatus, played, rpcId, lite, sample, activity, expandSession } from './flow'
 import { editRunner, resolvePendingImport, runRunnerAction } from './runner-actions'
 import type { DiagnosticLogLine, DiagnosticStatus } from './api/diagnostics'
 import { listenForProcessStatus } from './api/launcherShell'
@@ -20,6 +20,7 @@ import {
 import { appendLogs, refreshLogs, setAutoScroll, showProcessResult } from './pages/logs'
 import { changeMods, refreshMods, setMod } from './pages/mods'
 import {
+  latestSave,
   ingestLogMetrics,
   resetLiveMetrics,
   updateFactsBar,
@@ -111,6 +112,11 @@ import './flow.css'
 import { showRow, stepRow } from './pages/settings/selector'
 
 function wireEvents(): void {
+  app.addEventListener('toggle',event=>{
+    if (!(event.target instanceof HTMLDetailsElement)) return
+    const node=event.target.querySelector<HTMLElement>(':scope > .flow-session')
+    if (node) node.innerHTML=event.target.open ? expandSession(Number(node.dataset.session)) : ''
+  },true)
   app.addEventListener('click', async event => {
     const target = event.target as HTMLElement
 
@@ -495,7 +501,7 @@ function wireEvents(): void {
   })
 
   window.setInterval(() => {
-    if (!document.hidden && !state.process?.active && (state.tab === 'Settings' || state.tab === 'Play')) {
+    if (!document.hidden && !state.process?.active && (!lite() || state.tab === 'Settings') && (state.tab === 'Settings' || state.tab === 'Play')) {
       void refreshSettings()
     }
   }, 2500)
@@ -528,7 +534,12 @@ async function refreshSetup(): Promise<void> {
 
 function handleProcessStatus(payload: DiagnosticStatus): void {
   const wasActive = !!state.process?.active
-  recordStatus(payload)
+  if (recordStatus(payload,Date.now(),state.config?.activeProfile)) {
+    const id = rpcId()
+    if (id) void invoke('discord_presence',{id:payload.active ? id : null}).catch(error=>setNotice(error,true))
+    const panel = document.getElementById('session-overview')
+    if (panel && !payload.active) { panel.innerHTML = activity(); void latestSave() }
+  }
   const timer = document.getElementById('flow-playtime')
   if (timer) timer.textContent = played()
   state.process = payload
@@ -583,7 +594,10 @@ async function main(): Promise<void> {
 
   await Promise.all([
     listen<DiagnosticLogLine[]>('process-log', ({ payload }) => {
-      for (const line of payload) ingestLogMetrics(line)
+      for (const line of payload) {
+        if (state.process?.kind==='play') sample(line.text)
+        ingestLogMetrics(line)
+      }
       appendLogs(payload, formatTimestamp())
     }),
     listen<RuntimeProgress>('runtime-progress', ({ payload }) => {

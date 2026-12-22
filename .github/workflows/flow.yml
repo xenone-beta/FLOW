@@ -1,4 +1,4 @@
-name: FLOW Windows Alpha
+name: FLOW Windows Beta
 on:
   workflow_dispatch:
   push:
@@ -35,9 +35,9 @@ jobs:
       - name: Validate release with the Windows updater
         shell: pwsh
         run: |
-          $env:FLOW_TEST_ARCHIVE = (Resolve-Path "dist/FLOW-*-ALPHA-win64.zip").Path
+          $env:FLOW_TEST_ARCHIVE = (Resolve-Path "dist/FLOW-*-BETA-win64.zip").Path
           $env:CARGO_TARGET_DIR = "$PWD/target/launcher"
-          cargo test --release --locked --manifest-path launcher/src-tauri/Cargo.toml updater::history::tests
+          cargo test --release --locked --manifest-path launcher/src-tauri/Cargo.toml -- updater::history::tests presence::tests
       - name: Test FLOW HUD and memory thresholds
         run: cargo test --locked -p larp-overlay --lib
       - name: Test launcher
@@ -45,7 +45,7 @@ jobs:
         run: pnpm test
       - uses: actions/upload-artifact@v4
         with:
-          name: FLOW-${{ steps.version.outputs.version }}-ALPHA
+          name: FLOW-${{ steps.version.outputs.version }}-BETA
           if-no-files-found: error
           path: |
             dist/*.zip
@@ -66,21 +66,21 @@ jobs:
           node-version: 24
       - uses: actions/download-artifact@v4
         with:
-          name: FLOW-${{ needs.portable.outputs.version }}-ALPHA
+          name: FLOW-${{ needs.portable.outputs.version }}-BETA
           path: dist
       - name: Verify the archive and prepare the changelog
         run: |
           node scripts/flow-release.mjs > "$RUNNER_TEMP/notes.md"
           cd dist
-          test -s "FLOW-${{ needs.portable.outputs.version }}-ALPHA-win64.zip"
+          test -s "FLOW-${{ needs.portable.outputs.version }}-BETA-win64.zip"
           sha256sum --check SHA256SUMS.txt
-      - name: Create version tag and publish alpha
+      - name: Create version tag and publish beta
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.portable.outputs.version }}
         run: |
           set -euo pipefail
-          tag="v$VERSION-alpha"
+          tag="v$VERSION-beta"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release $tag already exists, leaving it unchanged."
             exit 0
@@ -90,5 +90,5 @@ jobs:
             exit 1
           fi
           gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
-            --title "FLOW $VERSION [ALPHA]" --notes-file "$RUNNER_TEMP/notes.md" \
-            "dist/FLOW-$VERSION-ALPHA-win64.zip" dist/SHA256SUMS.txt
+            --title "FLOW $VERSION [BETA]" --notes-file "$RUNNER_TEMP/notes.md" \
+            "dist/FLOW-$VERSION-BETA-win64.zip" dist/SHA256SUMS.txt

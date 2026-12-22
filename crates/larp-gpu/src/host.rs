@@ -18213,6 +18213,7 @@ struct Meter {
     /// ([`Meter::intervals_line`]).
     presented: Option<std::time::Instant>,
     intervals: Vec<u32>,
+    interval_steps: Vec<u32>,
     prep_copies: HitchCopies,
     back_copies: HitchCopies,
     /// The caption the window had, once read.
@@ -18238,7 +18239,8 @@ impl Meter {
             drawn: crate::draw::drawn(),
             logged: now,
             presented: None,
-            intervals: Vec::new(),
+            intervals: Vec::with_capacity(512),
+            interval_steps: Vec::with_capacity(512),
             prep_copies: HitchCopies::default(),
             back_copies: HitchCopies::default(),
             caption: None,
@@ -18255,16 +18257,26 @@ impl Meter {
     fn intervals_line(&mut self) {
         let mut times = std::mem::take(&mut self.intervals);
         if times.len() >= 2 {
-            let mut steps: Vec<u32> = times.windows(2).map(|w| w[0].abs_diff(w[1])).collect();
+            let steps = &mut self.interval_steps;
+            steps.clear();
+            steps.extend(times.windows(2).map(|w| w[0].abs_diff(w[1])));
             times.sort_unstable();
             steps.sort_unstable();
+            // The samples are already sorted for the main interval report.
+            let slow = times.len() - times.partition_point(|&us| us <= 50_000);
+            let low = |divisor: usize| {
+                let n = times.len().div_ceil(divisor);
+                let sum: u64 = times[times.len()-n..].iter().map(|&us| u64::from(us)).sum();
+                n as f64 * 1_000_000.0 / sum.max(1) as f64
+            };
+            let [budget, used, ..] = host().and_then(|h| h.video_memory()).unwrap_or_default();
             let at = |sorted: &[u32], share: f64| {
                 f64::from(sorted[((sorted.len() - 1) as f64 * share).round() as usize]) / 1e3
             };
             tracing::info!(
                 "times between presents over {} frames: shortest {:.1} ms, median {:.1}, 95th percentile {:.1}, 99th \
                  {:.1}, longest {:.1}; change from one to the next: median {:.1} ms, 95th percentile {:.1}, largest {:.1}; \
-                 total interval {} us",
+                 total interval {} us; FLOW stats {} {:.2} {:.2} {} {} {}",
                 times.len(),
                 at(&times, 0.0),
                 at(&times, 0.5),
@@ -18275,6 +18287,7 @@ impl Meter {
                 at(&steps, 0.95),
                 at(&steps, 1.0),
                 times.iter().map(|&us| u64::from(us)).sum::<u64>(),
+                slow, low(100), low(1000), private_resident(), used, budget,
             );
         }
         times.clear();

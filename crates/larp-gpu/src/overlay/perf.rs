@@ -14,20 +14,23 @@ pub enum Size {
     Off = 0,
     Simple = 1,
     Full = 2,
+    Minimal = 3,
 }
 
 impl Size {
     pub fn of(n: u32) -> Size {
-        match n % 3 {
+        match n % 4 {
             1 => Size::Simple,
             2 => Size::Full,
+            3 => Size::Minimal,
             _ => Size::Off,
         }
     }
 }
 
-/// Presses of F9 so far (`Size::of(TOGGLES)` cycles Off -> Simple -> Full -> Off);
+/// Presses of F9 so far (`Size::of(TOGGLES)` cycles Off -> Simple -> Full -> Minimal -> Off);
 /// [`UNREAD`] until the environment was read.
+static SESSION: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
 static TOGGLES: AtomicU32 = AtomicU32::new(UNREAD);
 const UNREAD: u32 = u32::MAX;
 
@@ -37,6 +40,7 @@ fn toggles() -> u32 {
     if t != UNREAD {
         return t;
     }
+    SESSION.get_or_init(Instant::now);
     let start = match std::env::var("LARP_PERF_OVERLAY").unwrap_or_default().trim().to_ascii_lowercase().as_str() {
         "" | "0" | "off" => Size::Off,
         "mini" | "small" | "simple" => Size::Simple,
@@ -51,7 +55,7 @@ pub(super) fn panel_open() -> bool {
     Size::of(toggles()) != Size::Off
 }
 
-/// Cycles the performance overlay: Off -> Simple -> Full -> Off.
+/// Cycles the performance overlay: Off -> Simple -> Full -> Minimal -> Off.
 pub fn toggle() {
     toggles();
     // Under the sampler's lock, so that a panel being made as it is hidden
@@ -64,7 +68,7 @@ pub fn toggle() {
             sampler::clear();
             super::hide_corner();
         }
-        Size::Simple | Size::Full => {
+        Size::Simple | Size::Full | Size::Minimal => {
             // Preserve collected frame history when switching Simple -> Full
             // and force an immediate redraw on the next frame.
             if let Some(s) = held.as_mut() {
@@ -692,15 +696,17 @@ mod sampler {
 
         fn view_with(&self, fg: FrameGen, diagnosis: Option<advisor::Diagnosis>) -> PerfView {
             let full = Size::of(self.toggles) == Size::Full;
+            let minimal = Size::of(self.toggles) == Size::Minimal;
+            let seconds = super::SESSION.get_or_init(Instant::now).elapsed().as_secs();
             let rate = self.rate();
             PerfView {
-                version: overlay::version().into(),
+                version: format!("{:02}:{:02}  {}", seconds / 60, seconds % 60, overlay::version()),
                 fps: rate.map(|(fps, _)| fps as f32),
                 frame_ms: rate.map(|(_, ms)| ms),
-                frames_ms: self.times.iter().copied().collect(),
+                frames_ms: if minimal { Vec::new() } else { self.times.iter().copied().collect() },
                 frame_generation: rate.and_then(|(fps, _)| self.generated(fg, fps)),
-                render: crate::dlss::dispatch_sizes().map(|[rw, rh, ow, oh]| ([rw, rh], [ow, oh])),
-                lows: super::frame_lows(self.minute.iter().copied()),
+                render: if minimal { None } else { crate::dlss::dispatch_sizes() }.map(|[rw, rh, ow, oh]| ([rw, rh], [ow, oh])),
+                lows: if minimal { None } else { super::frame_lows(self.minute.iter().copied()) },
                 limiter: diagnosis.filter(|d| full || d.is_memory()).and_then(|d| d.limiter()),
                 full: full.then(|| Box::new(self.full())),
             }

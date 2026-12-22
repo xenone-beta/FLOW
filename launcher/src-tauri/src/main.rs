@@ -12,6 +12,7 @@ mod mods;
 mod pcsetup;
 mod platform;
 mod process;
+mod presence;
 mod profiles;
 mod quick_play;
 mod runtimes;
@@ -691,9 +692,12 @@ async fn import_runtime(
 }
 
 #[tauri::command]
-async fn check_update() -> Reply<updater::UpdateInfo> {
+fn discord_presence(id: Option<String>) -> Reply<()> { presence::set(id) }
+
+#[tauri::command]
+async fn check_update(channel: String) -> Reply<updater::UpdateInfo> {
     platform::authorize_update()?;
-    async_runtime::spawn_blocking(|| reply(updater::check()))
+    async_runtime::spawn_blocking(move || reply(updater::check(&channel)))
         .await
         .map_err(|error| error.to_string())?
 }
@@ -712,12 +716,14 @@ async fn install_update(
     state: State<'_, Launcher>,
     larp_exe: PathBuf,
     version: Option<String>,
+    channel: String,
+    expected: Option<String>,
 ) -> Reply<updater::UpdateInfo> {
     platform::authorize_update()?;
     let state = state.inner().clone();
     async_runtime::spawn_blocking(move || {
         reply(freeze_for_update(&state, || {
-            updater::install_and_restart(&app, &state.base, &larp_exe, version.as_deref())
+            updater::install_and_restart(&app, &state.base, &larp_exe, version.as_deref(), &channel, expected.as_deref())
         }))
     })
     .await
@@ -1022,6 +1028,7 @@ fn main() {
             cancel_runtime_batch,
             install_runtimes,
             import_runtime,
+            discord_presence,
             check_update,
             previous_releases,
             install_update,

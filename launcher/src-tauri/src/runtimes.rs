@@ -901,7 +901,7 @@ pub fn install(app: &AppHandle, root: &Path, id: Option<&str>, batch: &InstallBa
         // connecting and each stalled read; `deadline` bounds the whole transfer.
         .connect_timeout(Duration::from_secs(if automatic { 5 } else { 15 }))
         .read_timeout(Duration::from_secs(if automatic { 45 } else { 900 }))
-        .user_agent("FLOW Launcher/0.1.5")
+        .user_agent("FLOW Launcher/0.2.0")
         .build()?;
     if let Some(id) = id {
         let package = lookup(id)?;

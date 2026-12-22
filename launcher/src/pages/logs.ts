@@ -1,4 +1,4 @@
-import { failures } from '../flow'
+import { failures, lite } from '../flow'
 import { copyDiagnostics, reportIssue, type DiagnosticLogLine, type DiagnosticStatus } from '../api/diagnostics'
 import { backendText } from '../backend-text'
 import { defaultUpscalerMode, icons, launchFields } from '../controls'
@@ -264,7 +264,7 @@ function createLogRowElement(line: StoredLogLine, highlights?: RegExp): HTMLDivE
 }
 
 function appendLogs(batch: DiagnosticLogLine[], timestamp: string): void {
-  logBuffer.append(batch, timestamp)
+  logBuffer.append(batch, timestamp, lite() ? 600 : undefined)
   // Adapted from https://git.gtahub.st/joshdude/PengVIn (GPL-3.0-or-later),
   // 988fe7da and 92932246. Normalize complete CSI controls once on ingestion
   // so search, highlighting and copy share identical text even for older hosts.

@@ -114,3 +114,64 @@
  #canvas .setting-row .flow-options, #canvas .setting-row .theme-presets-inline { display:flex; flex-wrap:wrap; justify-content:flex-start; max-width:100%; gap:5px }
  #canvas .flow-options .btn { font-size:12px; padding-inline:8px }
 }
+
+/* FLOW 0.2 — one layout and palette for the launcher and its dialogs. */
+.app-frame { --mist:color-mix(in srgb,var(--accent) 8%,var(--bg)); --tile:color-mix(in srgb,var(--surface) 60%,var(--bg)); }
+.flow-side .top { background:var(--bg-elevated); border-inline-end:1px solid var(--border) }
+.flow-side .nav .nv[aria-selected=true] { box-shadow:0 6px 21px color-mix(in srgb,var(--accent) 12%,transparent) }
+#canvas { background:radial-gradient(ellipse at 70% 0%,var(--mist),transparent 80%),var(--bg) }
+.flow-home { gap:13px }
+.flow-home .flow-hero { padding:22px 26px; border-radius:21px; background:linear-gradient(112deg,var(--tile),var(--mist)); border-color:color-mix(in srgb,var(--accent) 19%,var(--border)); }
+.flow-hero svg { opacity:.63; width:60%; transform:rotate(-9deg) scale(1.13) }
+#flow-status h1 { margin:9px 0 6px; font-size:clamp(25px,2.4vw,36px) }
+#flow-playtime { margin-top:12px }
+#flow-metrics > div,.flow-activity > div,.flow-history,.flow-failures {
+  border-radius:16px; background:var(--tile); padding:16px 19px; border:1px solid var(--border); min-width:0;
+}
+#flow-metrics > div { grid-template-columns:1fr auto; align-items:center; gap:9px 6px }
+#flow-metrics .flow-home-stats strong { grid-row:2; grid-column:1; font-size:14px }
+#flow-metrics .flow-home-stats :is(b,span:last-of-type) { text-align:end }
+#flow-metrics .flow-home-vram progress { grid-column:span 2 }
+#flow-metrics bdi { font-size:18px }
+.flow-activity { display:grid; grid-template-columns:1.15fr 1fr; gap:14px }
+.flow-activity header,.flow-report { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.flow-activity header { min-height:32px; font-size:13px; font-weight:550 }
+.flow-activity header b { flex:1; letter-spacing:.02em; font-weight:750; font-size:15px }
+.flow-activity header .btn { padding:0 9px; font-size:18px; height:26px; min-height:26px }
+.flow-activity small,.flow-history small,.flow-activity p { color:var(--fg-muted); font:500 13px/1.5 var(--font-sans); overflow-wrap:anywhere }
+.flow-activity .flow-report p { color:var(--warn); margin:0 }
+.flow-days { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:5px 0 8px; text-align:center; font:600 12px/1 var(--font-sans); font-variant-numeric:tabular-nums }
+.flow-days span { background:var(--surface-hover); border-radius:5px; padding:5px 1px }
+.flow-days span:empty { background:none }
+.flow-days .on { background:color-mix(in srgb,var(--accent) 32%,var(--tile)) }
+.flow-days .deep { background:var(--accent); color:var(--accent-fg) }
+.flow-report { align-items:flex-start; flex-direction:column; padding-block:8px; font-size:13px; overflow-wrap:anywhere }
+.flow-report strong { font:750 22px/1.2 var(--font-sans); color:var(--accent); font-variant-numeric:tabular-nums }
+.flow-bars { display:flex; align-items:end; width:100%; height:53px; gap:2px; background:linear-gradient(transparent 48%,var(--border) 49%,transparent 51%); border-bottom:1px solid var(--border) }
+.flow-bars i { flex:1; max-width:32px; border-radius:3px 3px 0 0; background:linear-gradient(var(--accent),var(--mist)) }
+.flow-history { margin-top:10px; max-height:330px; overflow:auto }
+.flow-history summary { cursor:pointer; font:600 14px/1.6 var(--font-sans) }
+.flow-history details { padding:8px 0; border-top:1px solid var(--border) }
+.flow-history details:first-of-type { margin-top:12px }
+#canvas :is(.setup-step,.runtime-row,.setting-row,.console-surface,.mod-card,.save-card),.app-frame .picker,dialog.version-picker { border-radius:13px }
+#canvas .adv-section-title { color:var(--accent); font-size:15px; letter-spacing:.025em; font-style:normal }
+#canvas .setting-row:has(.flow-options) { border-bottom:1px solid var(--border); padding-block:10px }
+#canvas .flow-options .btn { font-size:12px; white-space:normal }
+#canvas .setting-row:has([data-action^="channel-"]) { flex-wrap:wrap }
+.version-picker input { display:block; width:100%; margin-top:8px }
+.version-picker [role=alert] { color:var(--danger) }
+@media(max-width:980px) {
+ .flow-activity,#flow-metrics { grid-template-columns:1fr 1fr; gap:9px }
+ .flow-activity > div,#flow-metrics > div { padding:13px }
+ .flow-activity header b { flex-basis:100% }
+ #flow-metrics > div { display:flex; flex-direction:column; align-items:flex-start }
+}
+@media(max-width:690px) { .flow-activity,#flow-metrics { grid-template-columns:1fr } }
+@media(prefers-reduced-motion:no-preference) {
+ .flow-home,.console-shell,.adv-section,.version-picker[open] { animation:flow-enter .18s ease-out }
+ @keyframes flow-enter { from { opacity:.3; translate:0 4px } }
+}
+.flow-lite *, .flow-lite *::before,.flow-lite *::after { animation:none!important; transition:none!important; box-shadow:none!important; backdrop-filter:none!important }
+.flow-lite #canvas,.flow-lite .flow-home .flow-hero { background:var(--bg) }
+#flow-save { margin-top:10px; height:auto; font-size:12px; background:var(--surface); color:var(--fg) }
+#flow-save[hidden] { display:none }

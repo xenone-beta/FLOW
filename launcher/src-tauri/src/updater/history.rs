@@ -33,14 +33,9 @@ pub(super) fn response_text(response: reqwest::blocking::Response, limit: u64) -
 
 fn fetch<T: DeserializeOwned>(source: Source, suffix: &str) -> Result<T> {
     let client = http_client(Duration::from_secs(20))?;
-    let mut request = client.get(format!("{}{suffix}", source.api()));
-    if source == Source::GitHub {
-        request = request
-            .header("Accept", "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28");
-    } else {
-        request = request.header("Accept", "application/json");
-    }
+    let request = client.get(format!("{}{suffix}", source.api()))
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28");
     let name = source.name();
     let response = request
         .send()
@@ -54,12 +49,30 @@ fn fetch<T: DeserializeOwned>(source: Source, suffix: &str) -> Result<T> {
         .with_context(|| format!("Parsing {name} release metadata"))
 }
 
+// A channel has its own canonical tag and asset name. Never infer one
+// from the release title or accept a caller-supplied download URL.
+fn split_tag(tag: &str) -> Option<(&str, &'static str)> {
+    let (base, channel) = if let Some(base) = tag.strip_suffix("-alpha") {
+        (base, "alpha")
+    } else if let Some(base) = tag.strip_suffix("-beta") {
+        (base, "beta")
+    } else {
+        (tag, "stable")
+    };
+    stable(base)?;
+    Some((base, channel))
+}
+
+fn asset_name(base: &str, channel: &str) -> String {
+    let version = &base[1..];
+    if channel == "stable" { format!("FLOW-{version}-win64.zip") }
+    else { format!("FLOW-{version}-{}-win64.zip", channel.to_ascii_uppercase()) }
+}
+
 fn info(source: Source, release: GitHubRelease, requested: Option<&str>) -> Result<UpdateInfo> {
     let tag = release.tag_name.as_str();
-    ensure!(
-        !release.draft && release.prerelease && tag.strip_suffix("-alpha").and_then(stable).is_some(),
-        "Expected a FLOW Alpha release"
-    );
+    let (base, channel) = split_tag(tag).context("Invalid FLOW release tag")?;
+    ensure!(!release.draft && release.prerelease == (channel != "stable"), "Invalid FLOW release channel");
     if let Some(expected) = requested {
         ensure!(
             tag == expected,
@@ -88,8 +101,8 @@ fn info(source: Source, release: GitHubRelease, requested: Option<&str>) -> Resu
         );
         Ok(file)
     };
-    let number = tag[1..].strip_suffix("-alpha").context("Invalid FLOW tag")?;
-    let zip = asset(&format!("FLOW-{number}-ALPHA-win64.zip"))?;
+    let number = &base[1..];
+    let zip = asset(&asset_name(base, channel))?;
     let sums = asset(CHECKSUMS_NAME)?;
     ensure!(
         (1..=MAX_RELEASE_ZIP).contains(&zip.size) && (1..=65536).contains(&sums.size),
@@ -113,31 +126,37 @@ fn info(source: Source, release: GitHubRelease, requested: Option<&str>) -> Resu
     })
 }
 
+pub(super) fn latest(channel: &str) -> Result<UpdateInfo> {
+    ensure!(matches!(channel, "alpha" | "beta" | "stable"), "Invalid update channel");
+    let releases: Vec<GitHubRelease> = fetch(Source::GitHub, "?per_page=100")?;
+    releases.into_iter()
+        .filter(|r| split_tag(&r.tag_name).is_some_and(|(_, c)| c == channel))
+        .filter_map(|r| info(Source::GitHub, r, None).ok())
+        .max_by_key(|i| parse_semver(&i.latest_version))
+        .with_context(|| format!("No FLOW releases on {channel}"))
+}
+
 pub(super) fn release(source: Source, tag: Option<&str>) -> Result<UpdateInfo> {
     ensure!(source == Source::GitHub, "Only FLOW on GitHub is supported");
-    if let Some(tag) = tag {
-        ensure!(stable(tag).is_some(), "Invalid release tag");
-        let alpha = format!("{tag}-alpha");
-        return info(source, fetch(source, &format!("/tags/{alpha}"))?, Some(&alpha));
-    }
-    let releases: Vec<GitHubRelease> = fetch(source, "?per_page=100")?;
-    releases.into_iter().filter_map(|r| info(source, r, None).ok())
-        .max_by_key(|i| parse_semver(&i.latest_version))
-        .context("No compatible FLOW Alpha packages")
+    let Some(tag) = tag else { return latest("beta") };
+    ensure!(split_tag(tag).is_some(), "Invalid release tag");
+    info(source, fetch(source, &format!("/tags/{tag}"))?, Some(tag))
 }
 
 pub(super) fn rollback(tag: &str) -> Result<UpdateInfo> {
-    rollback_version(tag)?;
+    let (base, _) = split_tag(tag).context("Invalid FLOW tag")?;
+    rollback_version(base)?;
     release(Source::GitHub, Some(tag))
 }
 
 fn eligible(source: Source, releases: Vec<GitHubRelease>) -> Vec<UpdateInfo> {
     let mut versions = std::collections::BTreeMap::new();
     for release in releases {
-        if let Ok(version) = rollback_version(release.tag_name.trim_end_matches("-alpha"))
+        if let Some((base, channel)) = split_tag(&release.tag_name)
+            && let Ok(version) = rollback_version(base)
             && let Ok(info) = info(source, release, None)
         {
-            versions.entry(version).or_insert(info);
+            versions.entry((version, channel)).or_insert(info);
         }
     }
     versions.into_values().rev().collect()
@@ -146,7 +165,6 @@ fn eligible(source: Source, releases: Vec<GitHubRelease>) -> Vec<UpdateInfo> {
 fn list(source: Source) -> Result<Vec<UpdateInfo>> {
     let suffix = match source {
         Source::GitHub => "?per_page=100",
-        Source::Mirror => "?limit=100",
     };
     Ok(eligible(source, fetch(source, suffix)?))
 }
@@ -287,6 +305,22 @@ mod tests {
     }
 
     #[test]
+    fn channels_require_matching_tags_assets_and_prerelease_flags() {
+        for (tag, file, preview) in [
+            ("v0.2.0-beta", "FLOW-0.2.0-BETA-win64.zip", true),
+            ("v0.2.0", "FLOW-0.2.0-win64.zip", false),
+        ] {
+            let mut r = fixture(Source::GitHub, tag);
+            r.assets[0].name = file.into();
+            r.assets[0].browser_download_url = format!("{}/download/{tag}/{file}", Source::GitHub.page());
+            r.prerelease = preview;
+            assert!(info(Source::GitHub, r, Some(tag)).is_ok());
+            assert!(info(Source::GitHub, fixture(Source::GitHub, tag), None).is_err());
+        }
+        assert!(split_tag("v0.2.0-beta/other").is_none());
+    }
+
+    #[test]
     fn accepts_only_canonical_paired_older_versions() {
         for tag in [
             "0.5.0",
@@ -328,20 +362,17 @@ mod tests {
     }
 
     #[test]
-    fn mirror_must_match_requested_tag_and_all_urls() {
-        let mirror = Source::Mirror;
+    fn github_must_match_requested_tag_and_all_urls() {
+        let github = Source::GitHub;
         let tag = "v0.5.0-alpha";
-        assert!(info(mirror, fixture(mirror, tag), Some(tag)).is_ok());
-        assert!(info(mirror, fixture(mirror, tag), Some("v0.5.1")).is_err());
-        let mut bad = fixture(mirror, tag);
-        bad.assets[1].browser_download_url = fixture(Source::GitHub, tag)
-            .assets
-            .remove(1)
-            .browser_download_url;
-        assert!(info(mirror, bad, Some(tag)).is_err());
-        let mut dup = fixture(mirror, tag);
-        dup.assets.push(fixture(mirror, tag).assets.remove(0));
-        assert!(info(mirror, dup, Some(tag)).is_err());
+        assert!(info(github, fixture(github, tag), Some(tag)).is_ok());
+        assert!(info(github, fixture(github, tag), Some("v0.5.1")).is_err());
+        let mut bad = fixture(github, tag);
+        bad.assets[1].browser_download_url = "https://example.org/SHA256SUMS.txt".into();
+        assert!(info(github, bad, Some(tag)).is_err());
+        let mut dup = fixture(github, tag);
+        dup.assets.push(fixture(github, tag).assets.remove(0));
+        assert!(info(github, dup, Some(tag)).is_err());
     }
 
     #[test]
@@ -386,7 +417,7 @@ mod tests {
         for source in [Source::GitHub] {
             let history = list(source).unwrap();
             let first = history.first().expect("no eligible versions");
-            let tag = format!("v{}", first.latest_version);
+            let tag = first.release_url.rsplit('/').next().unwrap();
             let exact = release(source, Some(&tag)).unwrap();
             assert_eq!(first.asset_url, exact.asset_url);
             assert_eq!(first.checksums_url, exact.checksums_url);

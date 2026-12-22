@@ -153,6 +153,7 @@ struct Store {
     writing: AtomicBool,
     low_space_logged: AtomicBool,
     pending: AtomicU64,
+    queue_limit: u64,
     dropped: AtomicU64,
     over_cap: AtomicU64,
 }
@@ -176,6 +177,7 @@ impl Store {
             writing: AtomicBool::new(true),
             low_space_logged: AtomicBool::new(false),
             pending: AtomicU64::new(0),
+            queue_limit: QUEUE_BYTES,
             dropped: AtomicU64::new(0),
             over_cap: AtomicU64::new(0),
         }
@@ -302,6 +304,12 @@ pub(crate) fn open(dir: PathBuf) {
     let mut store = Store::new(&dir, cap);
     store.zlib_cap = parse_zlib_cap_bytes(std::env::var("LARP_DSTORAGE_ZLIB_CAP_MB").ok().as_deref());
     store.free_floor = retention_floor(std::env::var("LARP_KEEP_MIN_FREE_MB").ok().as_deref());
+    // Bound optional decoded write-back copies without changing read behavior
+    // or deleting existing cache entries. A full queue only skips caching.
+    if std::env::var_os("FLOW_LITE").is_some() {
+        store.queue_limit = 64 << 20;
+        store.free_floor = store.free_floor.max(8 << 30);
+    }
     if STORE.set(store).is_err() {
         return;
     }
@@ -948,7 +956,7 @@ impl Store {
         }
         // A rejected reservation must never consume another producer's room.
         let reserved = self.pending.fetch_update(Relaxed, Relaxed, |used| {
-            used.checked_add(n).filter(|&total| total <= QUEUE_BYTES)
+            used.checked_add(n).filter(|&total| total <= self.queue_limit)
         });
         if reserved.is_err() {
             self.dropped.fetch_add(1, Relaxed);

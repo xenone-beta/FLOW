@@ -79,6 +79,9 @@ mod ds_input {
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct LaunchOptions {
+    /// Per-run hint from the UI, never embedded in exported profiles.
+    #[serde(skip_serializing)]
+    pub flow_lite: bool,
     pub console: String,
     pub resolution: String,
     pub skip_intro: bool,
@@ -127,6 +130,7 @@ impl LaunchOptions {
     pub(crate) fn portable(&self) -> Self {
         let defaults = Self::default();
         Self {
+            flow_lite: false,
             mfg_unlocker: defaults.mfg_unlocker,
             ultimate_edition: defaults.ultimate_edition,
             vice_city_pack: defaults.vice_city_pack,
@@ -160,6 +164,7 @@ impl LaunchOptions {
 impl Default for LaunchOptions {
     fn default() -> Self {
         Self {
+            flow_lite: false,
             console: "series-s".into(),
             resolution: DEFAULT.into(),
             skip_intro: true,

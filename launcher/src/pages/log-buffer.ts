@@ -25,12 +25,12 @@ export class LogBuffer {
     if (problem(line)) this.counts.problems += delta
   }
 
-  append(batch: DiagnosticLogLine[], timestamp: string): void {
-    const excess = Math.max(0, this.lines.length + batch.length - MAX_LOG_LINES)
+  append(batch: DiagnosticLogLine[], timestamp: string, limit = MAX_LOG_LINES): void {
+    const excess = Math.max(0, this.lines.length + batch.length - limit)
     for (const line of this.lines.splice(0, excess)) this.count(line, -1)
 
     // A burst larger than the entire history only needs its final window.
-    const skip = Math.max(0, batch.length - MAX_LOG_LINES)
+    const skip = Math.max(0, batch.length - limit)
     this.nextIndex += skip
     for (let i = skip; i < batch.length; i++) {
       const line = batch[i]

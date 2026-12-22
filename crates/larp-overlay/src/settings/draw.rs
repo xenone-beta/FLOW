@@ -31,6 +31,8 @@ fn centred(c: &mut Canvas, rect: Rect, s: &str, style: TextStyle, colour: Rgb) {
 
 fn header(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     widgets::logo(c, t, Point::new(LOGO.x, LOGO.y), LOGO.width);
+    text(c, LOGO.right() + 12.0, LOGO.center().y, "FLOW   /   F10", TITLE, t.fg);
+    c.surface(Rect::new(10.0, LIST.y + 8.0, LIST.x - 18.0, LIST.height - 16.0), 12.0, t.surface);
     for (i, rect) in tabs(view) {
         let colour = if i == view.tab {
             c.rounded(slab(rect), 10.0, t.accent);
@@ -69,6 +71,11 @@ fn lead(c: &mut Canvas, t: &Theme, view: &SettingsView) {
         c.text(Point::new(x, y), &digits, number, t.fg);
         c.text(Point::new(unit_x, y), "FPS", unit, t.muted);
         width = x - EDGE - 16.0;
+    }
+    if view.limiter.is_none() {
+        if let Some(active) = view.tabs.get(view.tab) {
+            text(c, EDGE, middle, &fit(active, TITLE, width), TITLE, t.accent);
+        }
     }
     if let Some(limit) = &view.limiter {
         let mut detail = String::new();

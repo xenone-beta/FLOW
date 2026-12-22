@@ -1,4 +1,5 @@
-import { played } from '../flow'
+import { currentSaves } from '../api/saves'
+import { played, activity, lite, words } from '../flow'
 import { currentFit } from '../vram-fit'
 import { renderProfileSelect } from '../profiles'
 import { backendText } from '../backend-text'
@@ -244,19 +245,22 @@ function homeMetrics(): string {
 
 function renderHome(): string {
   if (state.firstRunPending) return renderFirstRunSetup()
-  const lines = Array.from({length: 17}, (_,i) =>
+  const lines = lite() ? "" : Array.from({length: 17}, (_,i) =>
     `<path d="M0 ${84+i*5} C140 ${-60+i*8},195 ${245-i*4},385 ${28+i*6} S590 ${210-i*7},710 ${12+i*4}"/>`).join('')
   return `<section class="flow-home">
     <div class="flow-hero"><svg viewBox="0 0 700 180" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
-      <strong>FLOW · ${esc(state.boot.appVersion)}</strong><div id="flow-status">${homeStatus()}</div><div id="flow-playtime">${played()}</div></div>
+      <strong>FLOW / ${lite() ? "LITE" : "BETA"} · ${esc(state.boot.appVersion)}</strong><div id="flow-status">${homeStatus()}</div><div id="flow-playtime">${played()}</div>
+      <button class="btn sm" hidden data-tab="Saves" id="flow-save"></button></div>
     <div class="flow-home-options"><label for="play-profile">${tx('Settings profile')}</label>${renderProfileSelect('play-profile')}
       <button class="btn sm" data-jump-settings="graphics">${tx('Graphics')}</button>
       <button class="btn sm" data-jump-settings="display">${tx('Display')}</button></div>
     <div id="flow-metrics">${homeMetrics()}</div>
+    <div id="session-overview">${activity()}</div>
     <nav><button class="btn sm" data-jump-settings="launcher" data-focus-path="gameDir">${tx('Game folder')}</button>
       <button class="btn sm" data-tab="Runtimes">${tx('Runtimes')}</button>
       <button class="btn sm" data-process="shaders">${tx('Prepare shaders')}</button>
-      <button class="btn sm" data-tab="Logs">${tx('Logs')}</button></nav>
+      <button class="btn sm" data-tab="Logs">${tx('Logs')}</button>
+      <button class="btn sm" data-action="recovery-play">${words('Запуск без нативных модов','Start without native mods')}</button></nav>
   </section>`
 }
 
@@ -271,8 +275,31 @@ function updateHome(): void {
   }
 }
 
+export async function latestSave() {
+  const button=el<HTMLButtonElement>('flow-save')
+  const dir=state.config.paths.dataDir
+  if (!button || !dir || state.process?.active) return
+  const save=await currentSaves(dir).catch(()=>null)
+  if (!save?.newest || !button.isConnected || state.config.paths.dataDir!==dir) return
+  button.textContent=words('Сохранение','Save')+' · '+new Date(save.newest*1000).toLocaleString(getLanguage())
+  button.hidden=false
+}
+
 const playPage: Page = {
   render: renderHome, restoreFocus: true, update: updateHome,
+  mounted() {
+    if (!lite()) {
+      try {
+        const cover=localStorage.getItem('flow.cover')
+        const hero=document.querySelector<HTMLElement>('.flow-hero')
+        if (hero && cover && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cover)) {
+          hero.style.background=`linear-gradient(90deg,var(--bg-elevated),color-mix(in srgb,var(--bg-elevated) 78%,transparent) 44%,transparent),url("${cover}") center/cover`
+          hero.querySelector('svg')?.remove()
+        }
+      } catch {}
+    }
+    void latestSave()
+  },
 }
 
 export {

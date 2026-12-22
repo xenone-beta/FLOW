@@ -772,6 +772,10 @@ pub fn prepare_shaders(paths: Vec<PathBuf>, mode: PrepareMode, jobs: Option<usiz
     // an excessive --jobs value by the number of containers in advance.
     let amd = emit::host_is_amd();
     let threads = worker_threads(jobs, logical, pipelines, amd, |n| n).min(logical.max(24));
+    // Keep headroom for the desktop. The dynamic memory throttle can lower this further.
+    let threads = if std::env::var_os("FLOW_LITE").is_some() && jobs.is_none() {
+        threads.min((logical / 2).clamp(1, 6))
+    } else { threads };
     let slots = || larp_gpu::pipeline::compile_budget(threads);
     let queue = Queue::default();
     let stats = Mutex::new(Stats::default());

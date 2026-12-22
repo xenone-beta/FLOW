@@ -3350,7 +3350,11 @@ fn worker_count() -> (WorkerPlan, Option<usize>) {
     let recover = startup_active()
         && std::env::var_os("LARP_PIPELINE_RECOVERY").is_some_and(|v| v == "1")
         && !QUEUE.lock().unwrap_or_else(|e| e.into_inner()).reserves_retired;
-    let cap = crate::vendor::policy().pipeline_worker_cap;
+    let mut cap = crate::vendor::policy().pipeline_worker_cap;
+    if std::env::var_os("FLOW_LITE").is_some() {
+        let lite_cap = (logical / 2).clamp(1, 6);
+        cap = Some(cap.unwrap_or(lite_cap).min(lite_cap));
+    }
     let plan = worker_plan(logical, ram_gib, asked, cap, avail_phys, in_world, recover);
     tracing::info!(
         workers = plan.steady, while_held = plan.initial, logical,

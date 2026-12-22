@@ -24,6 +24,7 @@ use crate::{
 pub(crate) enum Action {
     Create(String),
     Import(PathBuf),
+    Recover,
     Rename(String),
     Select(String),
     Delete,
@@ -330,7 +331,11 @@ pub(crate) fn edit(base: &Path, mut config: Config, action: Action) -> Result<(C
     };
     config.profiles.remove("Default");
     let selected = match action {
-        Action::Import(path) => {
+        Action::Import(_) | Action::Recover => {
+            let path = match action {
+                Action::Import(path) => path,
+                _ => base.join("flow-last-good.json"),
+            };
             let imported = read_profile(&path)?;
             let cleaned: String = imported.name.chars().filter(|c| !c.is_control()).collect();
             let shorten = |s: &str| s.trim().chars().take(40).collect::<String>();

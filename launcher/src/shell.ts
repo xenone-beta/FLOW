@@ -1,4 +1,4 @@
-import { sidebar, toggleOption } from './flow'
+import { sidebar, toggleOption, lite, toggleLite, chooseChannel, activity, shiftMonth, rpcId, setRpcId, words } from './flow'
 import { parents } from './pages/settings/sections'
 import { requiredSetupFailure, syncRunnerControls } from './runner-settings'
 import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip } from './actionbar'
@@ -528,7 +528,7 @@ function renderPane(): void {
   updateChrome()
 }
 
-async function launchProcess(kind: ProcessKind, playAfter = false): Promise<void> {
+async function launchProcess(kind: ProcessKind, playAfter = false, recovery = false): Promise<void> {
   const installing = kind === 'play' ? state.runtimeAuto?.active : undefined
   if (state.starting && installing) {
     const stopped = state.runtimeAuto!.stop(true)
@@ -572,7 +572,11 @@ async function launchProcess(kind: ProcessKind, playAfter = false): Promise<void
           edit !== state.cacheEdit || revision !== state.updateRevision || !pathsReady(kind, state.pathStates)) return
     }
     if (kind === 'shaders') setPlayWhenDone(playAfter)
-    await invoke<void>('start_process', { config: state.config, kind, changes: {} })
+    const config = recovery && kind === 'play'
+      ? { ...state.config, launch: { ...state.config.launch, disableNativeMods: true, useMfgUnlocker: false } }
+      : state.config
+    const effective = state.flowLite ? { ...config, launch:{ ...config.launch, flowLite:true } } : config
+    await invoke<void>('start_process', { config:effective, kind, changes: {} })
   } catch (error) {
     if (kind === 'shaders') setPlayWhenDone(false)
     state.telemetry.startedAt = null
@@ -704,6 +708,36 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     selectTab('Settings')
     el('settings-profile-bar')?.showPopover()
     el('settings-profile')?.focus()
+    return
+  }
+  if (name === 'recovery-play') return launchProcess('play',false,true)
+  if (name === 'flow-discord') return toggleDiscord()
+  if (name === 'flow-cover') return pickCover()
+  if (name === 'flow-reset-cover') {
+    localStorage.removeItem('flow.cover')
+    return setNotice(words('Стандартная обложка восстановлена','Default cover restored'))
+  }
+  if (name === 'month-prev' || name === 'month-next') {
+    shiftMonth(name === 'month-prev' ? -1 : 1)
+    const panel = el('session-overview')
+    if (panel) panel.innerHTML = activity()
+    return
+  }
+  if (name.startsWith('channel-')) {
+    if (state.updateChecking || state.updateInstalling) return setNotice(t('Checking…'))
+    chooseChannel(name.slice(8))
+    state.updateInfo = undefined
+    state.dismissedVersion = ''
+    try { localStorage.removeItem('flow.updateLater') } catch {}
+    renderPane()
+    drawUpdateUi()
+    await checkForUpdates(true)
+    return
+  }
+  if (name === 'flow-lite') {
+    toggleLite()
+    document.documentElement.classList.toggle('flow-lite',state.flowLite = lite())
+    renderPane()
     return
   }
   if (name === 'flow-nav' || name === 'flow-auto') {
@@ -980,7 +1014,37 @@ function fitShell(): void {
   positionUpdateMenu()
 }
 
+function toggleDiscord(): void {
+  const id = rpcId() ? '' : '1584935146769874997'
+  setRpcId(id)
+  if (state.process?.active && state.process.kind==='play')
+    void invoke('discord_presence',{id:id||null}).catch(error=>setNotice(error,true))
+  renderPane()
+}
+
+function pickCover(): void {
+  const picker=document.createElement('input')
+  picker.type='file'
+  picker.accept='image/jpeg,image/png,image/webp'
+  picker.onchange=async()=>{
+    const file=picker.files?.[0]
+    if (!file) return
+    try {
+      if (file.size>12*1024*1024 || !['image/jpeg','image/webp','image/png'].includes(file.type)) throw Error()
+      const bitmap=await createImageBitmap(file,{resizeWidth:1280,resizeHeight:400,resizeQuality:'high'})
+      const canvas=document.createElement('canvas')
+      canvas.width=1280
+      canvas.height=400
+      try { canvas.getContext('2d')!.drawImage(bitmap,0,0) } finally { bitmap.close() }
+      localStorage.setItem('flow.cover',canvas.toDataURL('image/jpeg',.84))
+      setNotice(words('Обложка сохранена','Cover saved'))
+    } catch { setNotice(words('Выберите PNG, JPEG или WebP до 12 МБ','Select a PNG, JPEG or WebP up to 12 MB'),true) }
+  }
+  picker.click()
+}
+
 function mountShell(): void {
+  document.documentElement.classList.toggle('flow-lite',state.flowLite = lite())
   state.tab = normalizeTab(state.tab)
   listenForClose()
   window.addEventListener('resize', fitShell)
@@ -997,7 +1061,7 @@ function mountShell(): void {
       </div>
 
       <header class="top" data-tauri-drag-region>
-        <div class="brand" data-tauri-drag-region>${brandMark}<b data-tauri-drag-region title="FLOW ${esc(state.boot.appVersion)} [ALPHA]">FLOW</b></div>
+        <div class="brand" data-tauri-drag-region>${brandMark}<b data-tauri-drag-region title="FLOW ${esc(state.boot.appVersion)} [BETA]">FLOW</b></div>
         <nav class="nav" role="tablist" aria-orientation="${sidebar() ? 'vertical' : 'horizontal'}" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
           ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
@@ -1006,7 +1070,7 @@ function mountShell(): void {
           </button>`).join('')}
         </nav>
         <div class="grow" data-tauri-drag-region></div>
-        <span class="flow-version" dir="ltr" data-tauri-drag-region>ALPHA · ${esc(state.boot.appVersion)}</span>
+        <span class="flow-version" dir="ltr" data-tauri-drag-region>BETA · ${esc(state.boot.appVersion)}</span>
       </header>
       <div id="section-tabs" class="tabs" hidden></div>
       <main class="canvas" id="canvas">

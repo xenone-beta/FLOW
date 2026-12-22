@@ -1,4 +1,4 @@
-import { automatic, words } from './flow'
+import { automatic, words, channel } from './flow'
 import { backendText } from './backend-text'
 import { icons } from './controls'
 import { setNotice } from './feedback'
@@ -38,7 +38,7 @@ function updateMenu(): string {
     <div class="action-menu" popover id="update-menu" role="group" aria-label="${tx('FLOW update')}">
       <p>${tx('Installed v{0}', state.boot.appVersion)}</p>
       ${state.boot.platform?.updateMode === 'manual' ? `
-      ${state.boot.platform.archive.startsWith('FLOW-') ? `<p>FLOW ${esc(state.boot.appVersion)} [ALPHA]</p>` : `
+      ${state.boot.platform.archive.startsWith('FLOW-') ? `<p>FLOW ${esc(state.boot.appVersion)} [${state.boot.platform.archive.includes('-BETA-')?'BETA':'ALPHA'}]</p>` : `
       <p>${tx('Download {0} and extract it into a new folder.', state.boot.platform.archive)}</p>
       <button type="button" data-action="open-link" data-link="releases">${icons.download}${tx('Open releases')}</button>`}` : `
       <button type="button" data-action="review-update" id="menu-update" hidden></button>
@@ -77,7 +77,7 @@ function drawUpdateUi(): void {
     const label = state.updateInstalling ? t('Updating…') : state.updateChecking ? t('Checking…')
       : available ? t('Update v{0}', available.latestVersion) : state.boot.platform?.updateMode === 'manual' ? t('Updates') : t('Check for updates')
     rail.innerHTML = `<bdi dir="ltr" class="rail-update-ver">v${esc(version)}</bdi><span class="rail-update-label">${state.boot.platform?.updateMode === 'automatic' ? icons.download : ''}${esc(label)}</span>`
-    rail.title = `FLOW [ALPHA] v${version} · ${label}`
+    rail.title = `FLOW [BETA] v${version} · ${label}`
     rail.setAttribute('aria-label', rail.title)
   }
   const review = el<HTMLButtonElement>('menu-update')
@@ -157,7 +157,7 @@ async function checkForUpdates(manual: boolean): Promise<void> {
   if (manual) showCheckResult(t('Checking…'), false, true)
   drawUpdateUi()
   try {
-    const info = await invoke<UpdateInfo>('check_update')
+    const info = await invoke<UpdateInfo>('check_update',{channel:channel()})
     state.updateInfo = info
     if (!manual && info.updateAvailable && automatic() && state.ready && !state.firstRunPending &&
         !updateBusy() && !state.starting && !state.runtimeAuto?.active && !state.paletteOpen &&
@@ -172,7 +172,10 @@ async function checkForUpdates(manual: boolean): Promise<void> {
       ? t('FLOW {0} is available', info.latestVersion)
       : t("You're up to date"))
   } catch (error) {
-    if (manual) showCheckResult(backendText(String(error)), true)
+    if (manual) {
+      const msg=String(error).includes('No FLOW releases on') ? words('В этом канале пока нет выпусков','No releases in this channel yet') : backendText(String(error))
+      showCheckResult(msg, true)
+    }
   } finally {
     state.updateChecking = false
     drawUpdateUi()
@@ -272,7 +275,10 @@ async function showPreviousVersions(): Promise<void> {
     }
     status.textContent = t('Choose a version')
     picker.add(new Option(t('Choose a version'), '', true, true))
-    for (const { latestVersion, assetSize } of versions) {
+    const tagOf = (v:UpdateInfo)=>v.releaseUrl?.split('/').pop()?.replace(/^v/,'') || v.latestVersion
+    for (const item of versions) {
+      const latestVersion=tagOf(item)
+      const assetSize=item.assetSize
       const size = assetSize ? ' · ' + formatBytes(assetSize) : ''
       const option = new Option('v' + latestVersion + size, latestVersion)
       option.dir = 'ltr'
@@ -283,9 +289,9 @@ async function showPreviousVersions(): Promise<void> {
     picker.focus()
     next.onclick = () => {
       const version = picker.value
-      if (!versions.some(v => v.latestVersion === version)) return
+      if (!versions.some(v => tagOf(v) === version)) return
       title.textContent = t('Install FLOW v{0}?', version)
-      status.textContent = t('This replaces FLOW and its launcher. Your game and saves stay in place. Older versions may ignore newer settings.') + ' ' + words('В версиях до 0.1.5 обновление только вручную.', 'Before 0.1.5, updates require manual installation.')
+      status.textContent = t('This replaces FLOW and its launcher. Your game and saves stay in place. Older versions may ignore newer settings.') + ' ' + words('После возврата на Alpha переход на Beta потребует ручной установки.', 'After rolling back to Alpha, install Beta manually.')
       picker.parentElement!.hidden = true
       next.textContent = t('Install and restart')
       cancel.focus()
@@ -322,7 +328,7 @@ async function installUpdate(version?: string): Promise<void> {
   try {
     if (state.runtimeAuto?.active) await state.runtimeAuto.stop()
     await flushPendingWrites()
-    await invoke<UpdateInfo>('install_update', { larpExe: state.config.paths.larpExe, version: version ?? null })
+    await invoke<UpdateInfo>('install_update', { larpExe: state.config.paths.larpExe, version: version ?? null, channel:channel(), expected:state.updateInfo?.latestVersion ?? null })
   } catch (error) {
     setUpdateEditingLocked(false)
     state.updateProgress = undefined

@@ -264,6 +264,11 @@ fn build_for_adapter(
         );
     };
     child.env("LARP_SHADER_REPLACE", dir);
+    if config.launch.flow_lite {
+        child.env("FLOW_LITE", "1");
+    } else {
+        child.env_remove("FLOW_LITE");
+    }
     let launch = &config.launch;
     if kind == Kind::Shaders {
         // Match the screen effects selected during play without requiring a writable profile.

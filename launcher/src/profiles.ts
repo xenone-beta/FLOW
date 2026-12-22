@@ -68,7 +68,7 @@ function showProfileEditor(kind: 'create' | 'rename'): void {
   input.select()
 }
 
-type ProfileAction = { kind: 'create' | 'import' | 'rename' | 'select'; name: string } | { kind: 'delete' }
+type ProfileAction = { kind: 'create' | 'import' | 'rename' | 'select'; name: string } | { kind: 'delete' | 'recover' }
 
 function profileError(error: unknown): string {
   if (typeof error === 'string' && error.startsWith('profile-field:')) {
@@ -199,6 +199,9 @@ async function runProfileAction(name: string): Promise<void> {
   const filters = [{ name: t('Settings profile'), extensions: ['json'] }]
   try {
     switch (name) {
+      case 'profile-recover':
+        await editProfile({kind:'recover'})
+        break
       case 'profile-import': {
         const path = await open({ title: t('Import profile'), filters })
         if (typeof path === 'string') await editProfile({ kind: 'import', name: path })
