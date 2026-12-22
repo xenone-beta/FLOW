@@ -219,7 +219,7 @@ mod tests {
             assert_eq!(check.status, Status::Warn);
             assert!(check.detail.contains("1 missing") && check.fix.is_none());
             assert!(check.detail.contains(name.as_str()));
-            // #3799: name the scanned folder, which follows the selected vodka.exe.
+            // #3799: name the scanned folder, which follows the selected flow.exe.
             assert!(check.detail.contains(&dir.display().to_string()), "{}", check.detail);
             fs::write(dir.join(name), b"fixture").unwrap();
         }

@@ -10,6 +10,8 @@ jobs:
   portable:
     runs-on: windows-2025
     timeout-minutes: 240
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,18 +19,68 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - shell: pwsh
+      - name: Validate version and release notes
+        id: version
+        shell: pwsh
+        run: node scripts/flow-release.mjs
+      - name: Install build tools
+        shell: pwsh
         run: |
           npm install --global pnpm@11
+          if ($LASTEXITCODE) { exit 1 }
           rustup show active-toolchain
-          ./scripts/build-release.ps1 -SkipInstaller
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          cd launcher
-          pnpm test
+      - name: Compile and verify Windows x64 package
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -SkipInstaller
+      - name: Test launcher
+        working-directory: launcher
+        run: pnpm test
       - uses: actions/upload-artifact@v4
         with:
-          name: FLOW-0.1.1-ALPHA
+          name: FLOW-${{ steps.version.outputs.version }}-ALPHA
           if-no-files-found: error
           path: |
             dist/*.zip
             dist/SHA256SUMS.txt
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'xenone-beta/FLOW'
+    needs: portable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: flow-release-${{ needs.portable.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: FLOW-${{ needs.portable.outputs.version }}-ALPHA
+          path: dist
+      - name: Verify the archive and prepare the changelog
+        run: |
+          node scripts/flow-release.mjs > "$RUNNER_TEMP/notes.md"
+          cd dist
+          test -s "FLOW-${{ needs.portable.outputs.version }}-ALPHA-win64.zip"
+          sha256sum --check SHA256SUMS.txt
+      - name: Create version tag and publish alpha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.portable.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION-alpha"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists, leaving it unchanged."
+            exit 0
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "::error::Existing tag $tag has no release. Refusing to change it."
+            exit 1
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+            --title "FLOW $VERSION [ALPHA]" --notes-file "$RUNNER_TEMP/notes.md" \
+            "dist/FLOW-$VERSION-ALPHA-win64.zip" dist/SHA256SUMS.txt

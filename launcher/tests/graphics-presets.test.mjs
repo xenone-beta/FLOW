@@ -395,3 +395,28 @@ test('Graphics distinguishes queued, installing and manual DLSS and updates only
   s.runtimeAuto = { manages: () => false, queuedIds: [] }
   assert.match(s.renderDlssRuntimeCallouts(), /data-runtime="dlss"/)
 })
+
+test('FLOW 8 GB is opt-in, respects pins and restores prior settings', () => {
+  for (const arch of ['ampere', 'rdna3']) {
+    const app = fixture(arch)
+    app.hardware.vramBytes = 8 * 2 ** 30
+    app.config.launch.console = 'series-x'
+    app.config.launch.resolution = '2560x1440'
+    Object.assign(app.values, { texture_detail: 'full', frame_generation: '2x', frame_warp: 'on' })
+    const before = {...app.values}
+    const edit = app.compactMemoryPreset()
+    assert.equal(edit.settings.upscaler, arch === 'ampere' ? 'dlss' : 'fsr')
+    assert.deepEqual(app.values, before)
+    app.applyGraphicsPreset('flow-memory')
+    assert.equal(app.config.launch.console,'series-s')
+    assert.equal(app.config.launch.resolution,'2560x1440')
+    assert.equal(app.values.texture_detail,'2 levels down')
+    for (const key of ['frame_generation','frame_warp','ray_reconstruction','neural_rendering']) assert.equal(app.values[key],'off')
+    app.undoGraphicsPreset()
+    assert.equal(app.config.launch.console,'series-x')
+    assert.deepEqual(app.values,before)
+    app.config.linux = {pins:{upscaler:'fsr',frame_generation:'2x'}}
+    assert.ok(!('upscaler' in app.compactMemoryPreset().settings))
+    assert.ok(!('frame_generation' in app.compactMemoryPreset().settings))
+  }
+})

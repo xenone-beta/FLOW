@@ -106,7 +106,7 @@ import './theme.css'
 import './style.css'
 import './shell.css'
 import './redesign.css'
-import './brand-dawn.css'
+import './flow.css'
 import { showRow, stepRow } from './pages/settings/selector'
 
 function wireEvents(): void {

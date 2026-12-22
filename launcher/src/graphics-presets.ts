@@ -211,7 +211,23 @@ export function applyConsoleProfile(id: string): void {
   applyWithUndo(consoleProfileEdit(id), t('Console profile'))
 }
 
+// Explicit opt-in. Preserve output resolution, controls and display preferences.
+export function compactMemoryPreset(): GraphicsPreset {
+  const edit = consoleProfileEdit('series-s')
+  Object.assign(edit.settings, {
+    texture_detail: '2 levels down', upscaler: isNvidiaGpu() ? 'dlss' : 'fsr',
+    upscaler_mode: 'performance', draw_scale: '70%', crowd_density: '50%', traffic_density: '50%',
+    frame_generation: 'off', frame_warp: 'off', neural_rendering: 'off', ray_reconstruction: 'off',
+  })
+  for (const key of presetOverrides()) delete edit.settings[key]
+  return edit
+}
+
 export function applyGraphicsPreset(id: string): void {
+  if (id === 'flow-memory') {
+    applyWithUndo(compactMemoryPreset(), 'FLOW · 8 GB')
+    return
+  }
   const preset = graphicsPresets().find(item => item.id === id)
   if (preset) applyWithUndo(preset, t(preset.label), id)
 }

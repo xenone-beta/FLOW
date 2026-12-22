@@ -1,0 +1,48 @@
+/* FLOW's chrome inherits user palette choices. */
+:root { --sk:0deg; --slab:var(--accent); }
+.app-frame { --mist:color-mix(in srgb,var(--accent) 10%,var(--bg)); }
+.app-frame .top {
+  gap:14px; padding-top:18px; height:80px;
+  background:linear-gradient(112deg,var(--mist),var(--bg) 60%);
+  border-bottom:1px solid var(--border);
+}
+.top .brand b { font:800 21px/1 Archivo,var(--font-sans); letter-spacing:.11em }
+.top .brand .brand-mark { width:34px; height:34px }
+.top .nav { background:var(--bg); border-radius:14px; box-shadow:inset 0 0 0 1px var(--border); height:44px }
+.top .nav .nv { font:650 15px/1 var(--font-sans); text-transform:none; padding-inline:15px; letter-spacing:0 }
+.nav .slab { border-radius:10px; background:var(--accent) }
+.flow-version { font:600 11px/1.2 ui-monospace,monospace; color:var(--fg-muted); letter-spacing:.06em; white-space:nowrap }
+@media(max-width:1020px) { .flow-version {display:none} .app-frame .top {gap:4px} }
+.app-frame .tabs { background:var(--bg-elevated); border-bottom:1px solid var(--border) }
+.app-frame .tab { font:600 14px/1.2 var(--font-sans); text-transform:none }
+.app-frame .tab[aria-selected=true] { color:var(--accent) }
+#canvas { background:radial-gradient(ellipse at 92% -45%,var(--mist),transparent 65%),var(--bg) }
+#canvas :is(h1,h2,.card-title,.setting-label) { font-style:normal; text-transform:none; letter-spacing:normal }
+#canvas .verdict h1 { font:700 clamp(20px,2.2vw,28px)/1.22 var(--font-sans) }
+#canvas .looks { gap:8px; padding:0; margin-bottom:18px }
+#canvas .looks .look { border-radius:14px; min-height:64px; padding-inline:14px; isolation:isolate }
+#canvas .looks .look span { font:680 16px/1.25 var(--font-sans); letter-spacing:0; transform:none }
+#canvas .look canvas { transform:none; inset-inline-end:0; top:-10px }
+#canvas .guided-setup .page-head { padding:20px; border-radius:16px; background:linear-gradient(120deg,var(--mist),var(--surface)) }
+#canvas .setup-step { border-radius:12px; padding:14px; background:var(--bg-elevated); border:1px solid var(--border) }
+#canvas .setup-step.now { border-color:var(--accent) }
+#canvas .runtime-row { border-radius:12px; padding-inline:14px; background:var(--bg-elevated); margin-block:6px }
+#canvas .picker, #canvas .select-wrap, #canvas .btn, .app-frame .btn { border-radius:10px }
+#canvas .fact-mark { border-radius:50% }
+#row-console .seg-btn > *, .fact-mark svg, #topbar-launch > * { transform:none }
+.app-frame .actionbar { background:var(--bg-elevated); border-top:1px solid var(--border) }
+#topbar-launch { font:720 18px/1 var(--font-sans); text-transform:none; border-radius:16px 6px 6px 16px }
+#launch-more { border-radius:6px 16px 16px 6px }
+#launch-more svg { transform:rotate(180deg) }
+.flow-memory { display:flex; align-items:center; flex-wrap:wrap; gap:10px; justify-content:space-between; margin:10px 0 14px; padding:12px 16px; background:var(--mist); border-radius:14px }
+.flow-memory strong { color:var(--fg); font-size:14px }
+.flow-memory small { display:block; margin-top:4px; color:var(--fg-muted); font:500 13px/1.4 var(--font-sans); font-variant-numeric:tabular-nums }
+.boot-splash { background:radial-gradient(ellipse at 50% 65%,#153932,#101517 65%) }
+.boot-splash .boot-splash-word { font:750 22px/1.4 Archivo,system-ui; letter-spacing:.08em; color:#e4fff5 }
+.boot-splash.is-leaving { opacity:0; pointer-events:none; transition:opacity .15s }
+@media(prefers-reduced-motion:no-preference) {
+ .boot-splash.is-playing .boot-splash-mark path { stroke-dasharray:58; animation:flow-wave .45s ease-out backwards }
+ .boot-splash-mark path:nth-child(2) { animation-delay:.06s }
+ .boot-splash-mark path:nth-child(3) { animation-delay:.12s }
+ @keyframes flow-wave { from {stroke-dashoffset:58} to {stroke-dashoffset:0} }
+}
