@@ -1187,7 +1187,7 @@ test('Play: the first shader scan line is not shown as raw tool output', async (
 test('Updater: a failed download is not shown as a download in progress', async () => {
   // main.rs formats the context chain as "outer: cause" in its IPC reply.
   const contexts = [...read('../src-tauri/src/updater.rs').matchAll(/\.context\("(Downloading [^"]+)"\)/g)].map(match => match[1])
-  assert.ok(contexts.includes('Downloading SHA256SUMS.txt') && contexts.includes('Downloading flow-win64.zip'))
+  assert.ok(contexts.includes('Downloading SHA256SUMS.txt') && contexts.includes('Downloading the FLOW Windows archive'))
   const cause = 'error sending request for url (https://example.invalid/file)'
   for (const code of languages) {
     await setLanguage(code, null)
