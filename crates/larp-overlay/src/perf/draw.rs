@@ -10,13 +10,18 @@ impl Layout<'_> {
             let y = r.center().y;
             match block {
                 Block::Header(version) => {
+                    canvas.surface(Rect::new(0.0, 0.0, self.size.width, r.bottom()+6.0), 0.0, t.surface);
+                    canvas.fill(Rect::new(0.0, r.bottom()+5.0, self.size.width, 1.0), t.accent);
                     widgets::logo(&mut canvas, t, Point::new(r.x, r.y), ROW);
                     let brand = TextStyle::new(Face::Bold, 15.0);
-                    let end = left(&mut canvas, r.x + ROW + 7.0, y, "FLOW   /   F9", brand, t.fg);
+                    let end = left(&mut canvas, r.x + ROW + 7.0, y, "FLOW   •   LIVE", brand, t.accent);
                     let version = fit(version, VALUE, r.right() - end - 10.0);
                     right(&mut canvas, r.right(), y, &version, VALUE, t.muted);
                 }
-                Block::Rate { displayed, real } => rate(&mut canvas, t, r, displayed, real),
+                Block::Rate { displayed, real } => {
+                    canvas.surface(Rect::new(5.0, r.y+4.0, 4.0, r.height-8.0), 2.0, t.accent);
+                    rate(&mut canvas, t, r, displayed, real);
+                }
                 Block::Resolution(render, fg) => resolution(&mut canvas, t, r, render, fg),
                 Block::Graph(view) => graph::draw(&mut canvas, t, r, view),
                 Block::Lows(lows) => trio(&mut canvas, t, r, lows),
@@ -67,7 +72,7 @@ pub(super) fn right(c: &mut Canvas, x: f32, y: f32, text: &str, style: TextStyle
 }
 
 fn rate(c: &mut Canvas, t: &Theme, r: Rect, displayed: f32, real: Option<f32>) {
-    let units = TextStyle::new(Face::ItalicBold, 16.0);
+    let units = TextStyle::new(Face::Bold, 16.0);
     let number = TextStyle::new(Face::Bold, 22.0);
     let label = TextStyle::new(Face::Bold, 13.5);
     let digits = |fps: f32| format!("{:.0}", fps.clamp(0.0, 9999.0));
@@ -77,9 +82,9 @@ fn rate(c: &mut Canvas, t: &Theme, r: Rect, displayed: f32, real: Option<f32>) {
     });
     let available = r.width - 8.0 - side.max(measure("FPS", units));
     let displayed = digits(displayed);
-    let mut style = TextStyle::new(Face::ItalicBlack, 50.0);
+    let mut style = TextStyle::new(Face::Bold, 46.0);
     style.size *= (available / measure(&displayed, style)).min(1.0);
-    let x = left(c, r.x, r.center().y - 0.5, &displayed, style, t.fg) + 8.0;
+    let x = left(c, r.x, r.center().y - 0.5, &displayed, style, t.accent) + 8.0;
     if let Some(value) = real {
         left(c, x, r.y + 8.5, "FPS", units, t.muted);
         // Both runs share the baseline of the lower line in the mock.

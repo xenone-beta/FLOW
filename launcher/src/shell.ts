@@ -1,3 +1,4 @@
+import { sidebar, toggleOption } from './flow'
 import { parents } from './pages/settings/sections'
 import { requiredSetupFailure, syncRunnerControls } from './runner-settings'
 import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip } from './actionbar'
@@ -34,7 +35,7 @@ import {
 } from './pages/system'
 import {
   CORE_TOKEN_KEYS,
-  PALETTE_PRESETS,
+  PICKER_THEMES,
   THEME_TOKENS,
   applyThemeToDocument,
   buildThemeForPreset,
@@ -103,8 +104,8 @@ function scheduleSplashDismiss(): void {
     return
   }
   if (splashStartedAt === null) return
-  // Dissolve as soon as Dawn's 483ms animation completes (no extra hold).
-  const remaining = Math.max(0, 490 - (performance.now() - splashStartedAt))
+  // Allow the last wave to finish before fading out.
+  const remaining = Math.max(0, 720 - (performance.now() - splashStartedAt))
   window.setTimeout(dismissSplashNow, remaining)
 }
 
@@ -291,7 +292,7 @@ function drawPaletteDrawer(): void {
   const custom = hasCustomTokenOverrides(state.config.theme)
   const resolved = resolveEffectiveTokens(state.config.theme)
 
-  const presetsHtml = PALETTE_PRESETS.map(preset => {
+  const presetsHtml = PICKER_THEMES.map(preset => {
     const isPressed = preset.id === activePreset && !custom
     return `
       <button type="button" class="preset-card" id="preset-${preset.id}" data-preset="${preset.id}" aria-pressed="${isPressed}">
@@ -705,6 +706,14 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     el('settings-profile')?.focus()
     return
   }
+  if (name === 'flow-nav' || name === 'flow-auto') {
+    toggleOption(name === 'flow-nav')
+    el('app-frame')?.classList.toggle('flow-side', sidebar())
+    document.querySelector('.nav')?.setAttribute('aria-orientation', sidebar() ? 'vertical' : 'horizontal')
+    renderPane()
+    fitShell()
+    return
+  }
   if (name.startsWith('profile-')) return runProfileAction(name)
   switch (name) {
     case 'mods-refresh':
@@ -976,9 +985,9 @@ function mountShell(): void {
   listenForClose()
   window.addEventListener('resize', fitShell)
   void document.fonts.ready.then(fitShell)
-  const brandMark = `<svg class="brand-mark" width="30" height="30" data-tauri-drag-region xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#121619"/><g fill="none" stroke="#61efb3" stroke-width="6" stroke-linecap="round"><path transform="translate(4 0)" d="M10 22 C21 4 37 31 50 13"/><path transform="translate(2 13)" d="M10 22 C21 4 37 31 50 13"/><path transform="translate(0 26)" d="M10 22 C21 4 37 31 50 13"/></g></svg>`
+  const brandMark = `<svg class="brand-mark" width="30" height="30" data-tauri-drag-region xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#121619"/><g fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"><path transform="translate(4 0)" d="M10 22 C21 4 37 31 50 13"/><path transform="translate(2 13)" d="M10 22 C21 4 37 31 50 13"/><path transform="translate(0 26)" d="M10 22 C21 4 37 31 50 13"/></g></svg>`
   app.innerHTML = `
-    <div class="app-frame" id="app-frame">
+    <div class="app-frame ${sidebar() ? 'flow-side' : ''}" id="app-frame">
       <div class="titlebar" data-tauri-drag-region>
         <div class="win-controls" role="group" aria-label="${tx('Window controls')}">
           <button type="button" class="win-btn" data-action="win-min" title="${tx('Minimize')}" aria-label="${tx('Minimize window')}">${icons.winMin}</button>
@@ -989,10 +998,10 @@ function mountShell(): void {
 
       <header class="top" data-tauri-drag-region>
         <div class="brand" data-tauri-drag-region>${brandMark}<b data-tauri-drag-region title="FLOW ${esc(state.boot.appVersion)} [ALPHA]">FLOW</b></div>
-        <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
+        <nav class="nav" role="tablist" aria-orientation="${sidebar() ? 'vertical' : 'horizontal'}" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
           ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
-            aria-selected="${id === primaryTab()}">${id === 'Play' ? tx('Home') : tx(id)}
+            title="${id === 'Play' ? tx('Home') : tx(id)}" aria-label="${id === 'Play' ? tx('Home') : tx(id)}" aria-selected="${id === primaryTab()}"><span class="flow-icon" aria-hidden="true">${pages[id].icon}</span><span class="flow-label">${id === 'Play' ? tx('Home') : tx(id)}</span>
             ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
           </button>`).join('')}
         </nav>

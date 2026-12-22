@@ -30,13 +30,9 @@ pub(crate) fn installed_build_id(path: &Path) -> Option<String> {
     if !meta.is_file() || meta.len() > MAX_RELEASE_MEMBER {
         return None;
     }
-    let mut bytes = Vec::new();
-    file.take(MAX_RELEASE_MEMBER + 1).read_to_end(&mut bytes).ok()?;
-    if bytes.len() as u64 != meta.len() {
-        return None;
-    }
-    let stamp = history::build_stamp(&bytes).ok()?;
-    Some(std::str::from_utf8(stamp).ok()?.trim_end_matches(';').to_owned())
+    let mut input = file.take(MAX_RELEASE_MEMBER + 1);
+    let stamp = history::read_stamp(&mut input, meta.len()).ok()?;
+    Some(std::str::from_utf8(&stamp).ok()?.trim_end_matches(';').to_owned())
 }
 
 /// Where releases are published. GitHub is asked first; the mirror on
@@ -362,14 +358,8 @@ fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(os)
 }
 
-/// The latest release, from GitHub or, when GitHub fails, from the mirror.
 pub fn check() -> Result<UpdateInfo> {
-    match check_source(Source::GitHub) {
-        Ok(info) => Ok(info),
-        Err(github) => check_source(Source::Mirror).map_err(|mirror| {
-            anyhow!("Could not check for updates. GitHub: {github:#}. git.gtahub.st: {mirror:#}")
-        }),
-    }
+    check_source(Source::GitHub)
 }
 
 fn check_source(source: Source) -> Result<UpdateInfo> {
@@ -429,7 +419,7 @@ fn download_verified_zip(
     let asset_url = info
         .asset_url
         .as_deref()
-        .context("Release is missing flow-win64.zip")?;
+        .context("Release is missing the FLOW Windows archive")?;
     ensure!(
         allowed_update_url(asset_url),
         "Refusing download from an unknown host"
@@ -459,8 +449,8 @@ fn download_verified_zip(
         sums_resp.status()
     );
     let sums_text = history::response_text(sums_resp, 64 * 1024).context("Reading SHA256SUMS.txt")?;
-    let expected_hash = parse_checksum(&sums_text, ASSET_NAME)
-        .with_context(|| format!("SHA256SUMS.txt did not contain a SHA-256 entry for {ASSET_NAME}"))?;
+    let expected_hash = parse_checksum(&sums_text, &format!("FLOW-{}-ALPHA-win64.zip", info.latest_version))
+        .with_context(|| format!("SHA256SUMS.txt did not contain the FLOW package checksum"))?;
 
     emit_progress(
         app,
@@ -470,7 +460,7 @@ fn download_verified_zip(
         info.asset_size,
     );
     let mut response = retry_interrupted_get(|| client.get(asset_url).send())
-        .context("Downloading flow-win64.zip")?;
+        .context("Downloading the FLOW Windows archive")?;
     ensure!(
         response.status().is_success(),
         "Update download returned HTTP {}",
@@ -536,7 +526,7 @@ fn verify_checksum(hasher: Sha256, expected_hash: &str) -> Result<()> {
     let actual_hash = format!("{:x}", hasher.finalize());
     ensure!(
         actual_hash.eq_ignore_ascii_case(expected_hash),
-        "SHA-256 mismatch for {ASSET_NAME}: expected {expected_hash}, got {actual_hash}"
+        "SHA-256 mismatch for FLOW: expected {expected_hash}, got {actual_hash}"
     );
     Ok(())
 }
@@ -848,7 +838,7 @@ impl UpdateTarget<'_> {
 }
 
 /// Try the other host once, running the entire verification path again.
-/// Keep the selected tag even if a newer release appears during download.
+#[cfg(test)]
 fn download_with_fallback<T>(
     info: UpdateInfo,
     mut download: impl FnMut(&UpdateInfo) -> Result<T>,
@@ -915,9 +905,9 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, versio
         let temp = download_verified_zip(app, &client, info, &install_dir)?;
         let shaders = shader_inventory(temp.reopen()?)?;
         let archive = temp.reopen().context("Reopening downloaded update archive")?;
-        Ok((install::unpack(archive, version)?, shaders))
+        Ok((install::unpack(archive, Some(&format!("v{}", info.latest_version)))?, shaders))
     };
-    let (info, (package, shaders)) = download_with_fallback(info, download)?;
+    let (package, shaders) = download(&info)?;
 
     let transaction = begin_file_transaction()?;
     emit_progress(

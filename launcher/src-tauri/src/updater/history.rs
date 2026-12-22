@@ -2,8 +2,8 @@
 use super::*;
 use serde::de::DeserializeOwned;
 
-// v0.4.15 introduced the shared launcher/core build stamp.
-const FIRST_PAIRED_BUILD: &str = "0.4.15";
+// Oldest supported FLOW Alpha package.
+const FIRST_PAIRED_BUILD: &str = "0.1.2";
 
 pub(super) fn stable(tag: &str) -> Option<SemVer> {
     let version = parse_semver(tag)?;
@@ -11,7 +11,7 @@ pub(super) fn stable(tag: &str) -> Option<SemVer> {
 }
 
 fn rollback_version(tag: &str) -> Result<SemVer> {
-    let version = stable(tag).context("Choose a stable release tag such as v0.6.2")?;
+    let version = stable(tag).context("Invalid FLOW version")?;
     ensure!(
         version >= parse_semver(FIRST_PAIRED_BUILD).unwrap()
             && version < parse_semver(CURRENT_VERSION).context("Invalid launcher version")?,
@@ -57,8 +57,8 @@ fn fetch<T: DeserializeOwned>(source: Source, suffix: &str) -> Result<T> {
 fn info(source: Source, release: GitHubRelease, requested: Option<&str>) -> Result<UpdateInfo> {
     let tag = release.tag_name.as_str();
     ensure!(
-        !release.draft && !release.prerelease && stable(tag).is_some(),
-        "Expected a stable release"
+        !release.draft && release.prerelease && tag.strip_suffix("-alpha").and_then(stable).is_some(),
+        "Expected a FLOW Alpha release"
     );
     if let Some(expected) = requested {
         ensure!(
@@ -88,13 +88,14 @@ fn info(source: Source, release: GitHubRelease, requested: Option<&str>) -> Resu
         );
         Ok(file)
     };
-    let zip = asset(ASSET_NAME)?;
+    let number = tag[1..].strip_suffix("-alpha").context("Invalid FLOW tag")?;
+    let zip = asset(&format!("FLOW-{number}-ALPHA-win64.zip"))?;
     let sums = asset(CHECKSUMS_NAME)?;
     ensure!(
         (1..=MAX_RELEASE_ZIP).contains(&zip.size) && (1..=65536).contains(&sums.size),
         "Invalid release asset size"
     );
-    let latest_version = tag[1..].to_owned();
+    let latest_version = number.to_owned();
     Ok(UpdateInfo {
         current_version: CURRENT_VERSION.to_owned(),
         update_available: is_newer(CURRENT_VERSION, &latest_version),
@@ -113,29 +114,27 @@ fn info(source: Source, release: GitHubRelease, requested: Option<&str>) -> Resu
 }
 
 pub(super) fn release(source: Source, tag: Option<&str>) -> Result<UpdateInfo> {
-    let suffix = match tag {
-        Some(tag) => {
-            ensure!(stable(tag).is_some(), "Invalid release tag");
-            format!("/tags/{tag}")
-        }
-        None => "/latest".to_owned(),
-    };
-    info(source, fetch(source, &suffix)?, tag)
+    ensure!(source == Source::GitHub, "Only FLOW on GitHub is supported");
+    if let Some(tag) = tag {
+        ensure!(stable(tag).is_some(), "Invalid release tag");
+        let alpha = format!("{tag}-alpha");
+        return info(source, fetch(source, &format!("/tags/{alpha}"))?, Some(&alpha));
+    }
+    let releases: Vec<GitHubRelease> = fetch(source, "?per_page=100")?;
+    releases.into_iter().filter_map(|r| info(source, r, None).ok())
+        .max_by_key(|i| parse_semver(&i.latest_version))
+        .context("No compatible FLOW Alpha packages")
 }
 
 pub(super) fn rollback(tag: &str) -> Result<UpdateInfo> {
     rollback_version(tag)?;
-    release(Source::GitHub, Some(tag)).or_else(|github| {
-        release(Source::Mirror, Some(tag)).map_err(|mirror| {
-            anyhow!("Could not verify {tag}. GitHub: {github:#}. Mirror: {mirror:#}")
-        })
-    })
+    release(Source::GitHub, Some(tag))
 }
 
 fn eligible(source: Source, releases: Vec<GitHubRelease>) -> Vec<UpdateInfo> {
     let mut versions = std::collections::BTreeMap::new();
     for release in releases {
-        if let Ok(version) = rollback_version(&release.tag_name)
+        if let Ok(version) = rollback_version(release.tag_name.trim_end_matches("-alpha"))
             && let Ok(info) = info(source, release, None)
         {
             versions.entry(version).or_insert(info);
@@ -153,19 +152,47 @@ fn list(source: Source) -> Result<Vec<UpdateInfo>> {
 }
 
 pub fn previous_releases() -> Result<Vec<UpdateInfo>> {
-    list(Source::GitHub).or_else(|github| {
-        list(Source::Mirror).map_err(|mirror| {
-            anyhow!("Could not list releases. GitHub: {github:#}. Mirror: {mirror:#}")
-        })
-    })
+    list(Source::GitHub)
 }
 
 // The checksum authenticates the ZIP against the release metadata. Check the
 // actual payload as well to catch mislabelled or mixed release artifacts.
 pub(super) fn build_stamp(exe: &[u8]) -> Result<&[u8]> {
     ensure!(exe.starts_with(b"MZ"), "Not a FLOW executable");
+    scan_stamp(exe)?.context("Missing FLOW build ID")
+}
+
+// Retain the overlap so a stamp split at a read boundary is still validated.
+// Scan through EOF to reject conflicting stamps even in separate chunks.
+pub(super) fn read_stamp(input: &mut impl Read, expected: u64) -> Result<[u8; 28]> {
+    const OVERLAP: usize = b"FLOW-BUILD-ID:".len() + 28 - 1;
+    let mut buffer = vec![0u8; 64 * 1024 + OVERLAP];
+    input.read_exact(&mut buffer[..2])?;
+    ensure!(&buffer[..2] == b"MZ", "Not a FLOW executable");
+    let mut count = 2u64;
+    let mut kept = 0;
+    let mut found: Option<[u8; 28]> = None;
+    loop {
+        let n = input.read(&mut buffer[kept..])?;
+        if n == 0 { break; }
+        count += n as u64;
+        ensure!(count <= expected, "Executable size changed");
+        let end = kept + n;
+        if let Some(id) = scan_stamp(&buffer[..end])? {
+            let id: [u8; 28] = id.try_into()?;
+            ensure!(found.is_none_or(|old| old == id), "Conflicting FLOW build IDs");
+            found = Some(id);
+        }
+        kept = end.min(OVERLAP);
+        buffer.copy_within(end-kept..end, 0);
+    }
+    ensure!(count == expected, "Executable size changed");
+    found.context("Missing FLOW build ID")
+}
+
+fn scan_stamp(exe: &[u8]) -> Result<Option<&[u8]>> {
     let mut stamp = None;
-    for (offset, _) in exe.iter().enumerate().filter(|(_, b)| **b == b'V') {
+    for (offset, _) in exe.iter().enumerate().filter(|(_, b)| **b == b'F') {
         let Some(id) = exe[offset..]
             .strip_prefix(b"FLOW-BUILD-ID:")
             .and_then(|tail| tail.get(..28))
@@ -184,7 +211,7 @@ pub(super) fn build_stamp(exe: &[u8]) -> Result<&[u8]> {
             stamp = Some(id);
         }
     }
-    stamp.context("Missing FLOW build ID")
+    Ok(stamp)
 }
 
 // A suffix alone does not prove this is a self-update artifact. The runner
@@ -195,7 +222,7 @@ pub(super) fn launcher_backup(bytes: &[u8]) -> bool {
 }
 
 pub(super) fn verify_pair(tag: &str, core: &[u8], launcher: &[u8]) -> Result<()> {
-    let version = rollback_version(tag)?;
+    let version = stable(tag).context("Invalid FLOW package version")?;
     ensure!(
         build_stamp(core)? == build_stamp(launcher)?,
         "Launcher and runner builds do not match"
@@ -230,15 +257,33 @@ mod tests {
             body: None,
             html_url: format!("{}/tag/{tag}", source.page()),
             draft: false,
-            prerelease: false,
-            assets: [ASSET_NAME, CHECKSUMS_NAME]
+            prerelease: true,
+            assets: [format!("FLOW-{}-ALPHA-win64.zip", tag[1..].trim_end_matches("-alpha")), CHECKSUMS_NAME.to_string()]
                 .map(|name| GitHubAsset {
-                    name: name.into(),
+                    name: name.clone(),
                     size: 42,
                     browser_download_url: format!("{}/download/{tag}/{name}", source.page()),
                 })
                 .into(),
         }
+    }
+
+    #[test]
+    fn packaged_windows_release_matches_launcher_and_shader_inventory() {
+        let Some(path) = std::env::var_os("FLOW_TEST_ARCHIVE") else { return };
+        shader_inventory(File::open(&path).unwrap()).unwrap();
+        install::unpack(File::open(&path).unwrap(), Some(&format!("v{CURRENT_VERSION}"))).unwrap();
+    }
+
+    #[test]
+    fn streaming_build_id_checks_boundaries_and_conflicts() {
+        let mut bytes = b"MZ".to_vec();
+        bytes.resize(65570, 0);
+        bytes.extend_from_slice(b"FLOW-BUILD-ID:123456789abc-20261212000000;");
+        assert_eq!(&read_stamp(&mut bytes.as_slice(), bytes.len() as u64).unwrap(), b"123456789abc-20261212000000;");
+        bytes.resize(140000, 0);
+        bytes.extend_from_slice(b"FLOW-BUILD-ID:123456789abc-20261212000001;");
+        assert!(read_stamp(&mut bytes.as_slice(), bytes.len() as u64).is_err());
     }
 
     #[test]
@@ -258,19 +303,19 @@ mod tests {
         ] {
             assert!(rollback_version(tag).is_err(), "{tag}");
         }
-        assert!(rollback_version("v0.4.15").is_ok());
+        assert!(rollback_version("v0.1.2").is_ok());
     }
 
     #[test]
     fn history_excludes_incomplete_drafts_and_duplicates_and_sorts_numerically() {
         let source = Source::GitHub;
         let mut input: Vec<_> = [
-            "v0.4.15", "v0.5.0", "v0.4.15", "v0.4.10", "v0.5.1", "v0.5.2", "v0.5.3", "v0.5.4",
+            "v0.1.2-alpha", "v0.1.4-alpha", "v0.1.2-alpha", "v0.1.1-alpha", "v0.1.3-alpha", "v0.1.3-alpha", "v0.1.3-alpha", "v0.1.3-alpha",
         ]
         .map(|tag| fixture(source, tag))
         .into();
         input[4].draft = true;
-        input[5].prerelease = true;
+        input[5].prerelease = false;
         input[6].assets.pop();
         input[7].assets.remove(0);
         assert_eq!(
@@ -278,14 +323,14 @@ mod tests {
                 .into_iter()
                 .map(|i| i.latest_version)
                 .collect::<Vec<_>>(),
-            ["0.5.0", "0.4.15"]
+            ["0.1.4", "0.1.2"]
         );
     }
 
     #[test]
     fn mirror_must_match_requested_tag_and_all_urls() {
         let mirror = Source::Mirror;
-        let tag = "v0.5.0";
+        let tag = "v0.5.0-alpha";
         assert!(info(mirror, fixture(mirror, tag), Some(tag)).is_ok());
         assert!(info(mirror, fixture(mirror, tag), Some("v0.5.1")).is_err());
         let mut bad = fixture(mirror, tag);
@@ -320,25 +365,25 @@ mod tests {
     fn missing_or_null_title_and_notes_use_the_release_tag() {
         for nullable in [false, true] {
             let mut json = serde_json::json!({
-                "tag_name":"v0.5.0", "draft":false, "prerelease":false,
-                "html_url":"https://github.com/xenone-beta/FLOW/releases/tag/v0.5.0"
+                "tag_name":"v0.5.0-alpha", "draft":false, "prerelease":true,
+                "html_url":"https://github.com/xenone-beta/FLOW/releases/tag/v0.5.0-alpha"
             });
             if nullable {
                 json["name"] = serde_json::Value::Null;
                 json["body"] = serde_json::Value::Null;
             }
             let mut release: GitHubRelease = serde_json::from_value(json).unwrap();
-            release.assets = fixture(Source::GitHub, "v0.5.0").assets;
+            release.assets = fixture(Source::GitHub, "v0.5.0-alpha").assets;
             let result = info(Source::GitHub, release, None).unwrap();
-            assert_eq!(result.release_name, "v0.5.0");
+            assert_eq!(result.release_name, "v0.5.0-alpha");
             assert_eq!(result.notes, "");
         }
     }
 
     #[test]
-    #[ignore = "Live read-only request to both release hosts"]
-    fn official_history_and_mirror_tags_are_usable() {
-        for source in [Source::GitHub, Source::Mirror] {
+    #[ignore = "Live read-only request to GitHub"]
+    fn official_history_tags_are_usable() {
+        for source in [Source::GitHub] {
             let history = list(source).unwrap();
             let first = history.first().expect("no eligible versions");
             let tag = format!("v{}", first.latest_version);

@@ -1,3 +1,4 @@
+import { recordStatus, played } from './flow'
 import { editRunner, resolvePendingImport, runRunnerAction } from './runner-actions'
 import type { DiagnosticLogLine, DiagnosticStatus } from './api/diagnostics'
 import { listenForProcessStatus } from './api/launcherShell'
@@ -494,13 +495,18 @@ function wireEvents(): void {
   })
 
   window.setInterval(() => {
-    if (!document.hidden && (state.tab === 'Settings' || state.tab === 'Play')) {
+    if (!document.hidden && !state.process?.active && (state.tab === 'Settings' || state.tab === 'Play')) {
       void refreshSettings()
     }
   }, 2500)
 
   window.setInterval(() => {
-    if (!state.process?.active || !state.telemetry.startedAt) return
+    if (state.process?.active && state.process.kind === 'play') {
+      const time = played()
+      const timer = document.getElementById('flow-playtime')
+      if (timer && !document.hidden) timer.textContent = time
+    }
+    if (document.hidden || !state.process?.active || !state.telemetry.startedAt) return
     updateTopbarLiveChip()
     updateShaderDrawer()
   }, 1000)
@@ -522,7 +528,11 @@ async function refreshSetup(): Promise<void> {
 
 function handleProcessStatus(payload: DiagnosticStatus): void {
   const wasActive = !!state.process?.active
+  recordStatus(payload)
+  const timer = document.getElementById('flow-playtime')
+  if (timer) timer.textContent = played()
   state.process = payload
+  if (payload.crash && state.tab === 'Logs') renderPane()
   if (state.tab === 'Mods' && wasActive !== state.process.active) renderPane()
   if (state.process.active && !wasActive) {
     resetLiveMetrics(state.process.kind)

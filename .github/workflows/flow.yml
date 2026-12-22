@@ -32,6 +32,12 @@ jobs:
       - name: Compile and verify Windows x64 package
         shell: pwsh
         run: ./scripts/build-release.ps1 -SkipInstaller
+      - name: Validate release with the Windows updater
+        shell: pwsh
+        run: |
+          $env:FLOW_TEST_ARCHIVE = (Resolve-Path "dist/FLOW-*-ALPHA-win64.zip").Path
+          $env:CARGO_TARGET_DIR = "$PWD/target/launcher"
+          cargo test --release --locked --manifest-path launcher/src-tauri/Cargo.toml updater::history::tests
       - name: Test FLOW HUD and memory thresholds
         run: cargo test --locked -p larp-overlay --lib
       - name: Test launcher

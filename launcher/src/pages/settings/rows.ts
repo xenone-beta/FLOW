@@ -1,3 +1,4 @@
+import { preferences } from '../../flow'
 import { experimentalOverrides } from '../../graphics-presets'
 import { renderPins } from '../../runner-settings'
 import { advancedGroup, advancedGroups, gameTabPathKeys, hdrSliderFields, icons } from '../../controls'
@@ -6,7 +7,7 @@ import { groups } from './sections'
 import { settingValue, unlockerRelevant } from '../../render'
 import { LAUNCHER_LANGUAGES, t } from '../../i18n'
 import {
-  PALETTE_PRESETS, detectActivePreset, getPreset, hasCustomTokenOverrides, resolveEffectiveTokens,
+  PICKER_THEMES, detectActivePreset, getPreset, hasCustomTokenOverrides, resolveEffectiveTokens,
 } from '../../palette'
 import { isNvidiaGpu, renderFieldByKey, renderLaunchFieldRow, renderPathSettingRow, tx } from '../../render'
 import { renderUiScaleControl } from '../../scale'
@@ -22,7 +23,7 @@ function renderAppearanceSection(): string {
   const custom = hasCustomTokenOverrides(state.config.theme)
   const preset = getPreset(active)
   const resolved = resolveEffectiveTokens(state.config.theme)
-  const chips = PALETTE_PRESETS.map(p => {
+  const chips = PICKER_THEMES.map(p => {
     const pressed = p.id === active && !custom
     return `<button type="button" class="theme-chip" data-preset="${p.id}" aria-pressed="${pressed}" title="${tx(p.name)} · ${tx(p.tagline)}">
       <span class="theme-chip-dots" aria-hidden="true">
@@ -63,6 +64,7 @@ function renderAppearanceSection(): string {
           </div>
           <div class="setting-control-cell">${renderUiScaleControl()}</div>
         </div>
+        ${preferences(state.boot?.platform?.updateMode === 'automatic')}
         <div class="setting-row" data-row-key="theme">
           <div class="setting-info">
             <div class="setting-label-row">

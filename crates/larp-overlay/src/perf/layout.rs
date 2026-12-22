@@ -46,6 +46,25 @@ pub(super) enum Block<'a> {
     Divider,
 }
 
+// A rolling count, using real game frame times rather than generated frames.
+fn slow_frames(samples: &[f32]) -> Option<(usize, f32)> {
+    let mut peak = 0.0_f32;
+    let mut slow = 0;
+    for &ms in samples {
+        if ms.is_finite() && ms > 0.0 {
+            peak = peak.max(ms);
+            slow += usize::from(ms > 50.0);
+        }
+    }
+    (peak > 0.0).then_some((slow, peak))
+}
+
+#[test]
+fn slow_frame_threshold_is_strict_and_ignores_invalid_samples() {
+    assert_eq!(slow_frames(&[0.0, f32::NAN, -1.0]), None);
+    assert_eq!(slow_frames(&[50.0, 51.0, f32::INFINITY, 80.0]), Some((2, 80.0)));
+}
+
 impl<'a> Layout<'a> {
     pub fn new(view: &'a PerfView) -> Self {
         let full = view.full.as_deref();
@@ -62,6 +81,9 @@ impl<'a> Layout<'a> {
         if full.is_some() {
             if !view.frames_ms.is_empty() {
                 layout.push(10.0, CAPTION + 80.0, Block::Graph(view));
+                if let Some((count, peak)) = slow_frames(&view.frames_ms) {
+                    layout.line(6.0, "Frames > 50 ms", format!("{count}   /   max {peak:.1} ms"), count > 0);
+                }
             }
             if let Some(lows) = view.lows {
                 layout.push(9.0, ROW * 2.0, Block::Lows(lows));

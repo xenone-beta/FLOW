@@ -23,7 +23,7 @@ export type PromptStyle = 'auto' | 'keys' | 'xbox' | 'playstation'
 export type AutoCenterMode = 'auto' | 'off' | 'on'
 export type LogFilter = 'all' | 'game' | 'shaders' | 'launcher' | 'problems'
 export type BackendPresetId = 'ember' | 'obsidian' | 'paper' | 'vice' | 'ocean' | 'leonida' | 'zinc' | 'chalk'
-export type PresetId = BackendPresetId | 'ink'
+export type PresetId = BackendPresetId | 'ink' | 'arctic' | 'amethyst' | 'sunset'
 
 export interface Paths {
   gameDir: string

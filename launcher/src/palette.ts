@@ -248,7 +248,20 @@ const LEGACY_PRESETS: PalettePreset[] = [
   },
 ]
 
-const ALL_PRESETS = [...PALETTE_PRESETS, ...LEGACY_PRESETS]
+function variant(id: PresetId, name:string, bg:string, surface:string, accent:string): PalettePreset {
+  const base = PALETTE_PRESETS[0]
+  return { ...base, id, name, backendPreset:'obsidian', tagline: 'FLOW', tokens:{
+    ...base.tokens, bg, surface, accent, 'bg-elevated':surface, 'accent-fg':'#0a0c11',
+    border:'#464656', 'surface-hover':'#333844'
+  }}
+}
+export const FLOW_THEMES = [
+  variant('arctic','Arctic','#091421','#152637','#82dcff'),
+  variant('amethyst','Amethyst','#151022','#251c34','#cdabff'),
+  variant('sunset','Sunset','#1d1215','#302022','#ffac82')
+]
+export const PICKER_THEMES = [...PALETTE_PRESETS, ...FLOW_THEMES]
+const ALL_PRESETS = [...PICKER_THEMES, ...LEGACY_PRESETS]
 const HEX_RE = /^#[\da-f]{6}$/i
 
 export function isValidHex(value: string): boolean {
@@ -273,6 +286,8 @@ function matchesPresetColors(colors: Values, preset: PalettePreset): boolean {
 }
 
 export function detectActivePreset(theme: Theme): PresetId {
+  const flow = FLOW_THEMES.find(p=>p.backendPreset === theme.preset && matchesPresetColors(theme.colors,p))
+  if (flow) return flow.id
   if (theme.preset === 'obsidian' && matchesPresetColors(theme.colors, INK_PRESET)) {
     return 'ink'
   }
@@ -284,13 +299,13 @@ export function detectActivePreset(theme: Theme): PresetId {
 
 export function hasCustomTokenOverrides(theme: Theme): boolean {
   const active = detectActivePreset(theme)
-  if (active === 'ink') return false
+  if (active === 'ink' || FLOW_THEMES.some(p=>p.id === active)) return false
   return Object.keys(theme.colors).length > 0
 }
 
 export function buildThemeForPreset(id: PresetId): Theme {
   const preset = getPreset(id)
-  if (id === 'ink') {
+  if (id === 'ink' || id !== preset.backendPreset) {
     return {
       preset: preset.backendPreset,
       colors: { ...preset.tokens },
@@ -333,7 +348,7 @@ export function applyThemeToDocument(theme: Theme): void {
     const custom = theme.colors[key]
     if (custom && isValidHex(custom)) {
       root.style.setProperty('--' + key, normalizeHex(custom))
-    } else if (active === 'ink') {
+    } else if (active === 'ink' || FLOW_THEMES.some(p=>p.id === active)) {
       root.style.setProperty('--' + key, resolved[key])
     } else {
       root.style.removeProperty('--' + key)

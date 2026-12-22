@@ -1,3 +1,4 @@
+import { automatic, words } from './flow'
 import { backendText } from './backend-text'
 import { icons } from './controls'
 import { setNotice } from './feedback'
@@ -75,7 +76,7 @@ function drawUpdateUi(): void {
     rail.classList.toggle('has-update', !!available && !state.updateInstalling)
     const label = state.updateInstalling ? t('Updating…') : state.updateChecking ? t('Checking…')
       : available ? t('Update v{0}', available.latestVersion) : state.boot.platform?.updateMode === 'manual' ? t('Updates') : t('Check for updates')
-    rail.innerHTML = `<bdi dir="ltr" class="rail-update-ver">v${esc(version)}</bdi><span class="rail-update-label">${esc(label)}</span>`
+    rail.innerHTML = `<bdi dir="ltr" class="rail-update-ver">v${esc(version)}</bdi><span class="rail-update-label">${state.boot.platform?.updateMode === 'automatic' ? icons.download : ''}${esc(label)}</span>`
     rail.title = `FLOW [ALPHA] v${version} · ${label}`
     rail.setAttribute('aria-label', rail.title)
   }
@@ -158,6 +159,12 @@ async function checkForUpdates(manual: boolean): Promise<void> {
   try {
     const info = await invoke<UpdateInfo>('check_update')
     state.updateInfo = info
+    if (!manual && info.updateAvailable && automatic() && state.ready && !state.firstRunPending &&
+        !updateBusy() && !state.starting && !state.runtimeAuto?.active && !state.paletteOpen &&
+        !document.querySelector('dialog[open]') && !document.hidden && document.hasFocus()) {
+      await installUpdate()
+      return
+    }
     if (!state.dismissedVersion) {
       try { state.dismissedVersion = localStorage.getItem(laterKey) ?? '' } catch { /* session only */ }
     }
@@ -278,7 +285,7 @@ async function showPreviousVersions(): Promise<void> {
       const version = picker.value
       if (!versions.some(v => v.latestVersion === version)) return
       title.textContent = t('Install FLOW v{0}?', version)
-      status.textContent = t('This replaces FLOW and its launcher. Your game and saves stay in place. Older versions may ignore newer settings.')
+      status.textContent = t('This replaces FLOW and its launcher. Your game and saves stay in place. Older versions may ignore newer settings.') + ' ' + words('В версиях до 0.1.5 обновление только вручную.', 'Before 0.1.5, updates require manual installation.')
       picker.parentElement!.hidden = true
       next.textContent = t('Install and restart')
       cancel.focus()

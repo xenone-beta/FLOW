@@ -37,9 +37,9 @@ export function renderGraphicsTop(fit: ConfigFit): string {
   const preserve = light.verdict === 'fits' && light.budget_gb - light.estimated_gb >= 0.6
     && settingValue('texture_detail') !== '2 levels down'
   const next = preserve ? light : measure('2 levels down')
-  const memory = !pending && fit.total_vram_gb > 0 && fit.total_vram_gb <= 8.5
+  const memory = !pending && fit.total_vram_gb > 0 && (fit.total_vram_gb <= 8.5 || next.estimated_gb < fit.estimated_gb)
     ? `<div class="flow-memory">
-        <div><strong>FLOW · 8 GB</strong><small>${tx('Approx. VRAM fit')} · ${fit.estimated_gb.toFixed(1)} → ${next.estimated_gb.toFixed(1)} GB · ${formatChoiceLabel(preserve ? '1 level down' : '2 levels down')}</small></div>
+        <div><strong>FLOW · ${fit.total_vram_gb.toFixed(0)} GB</strong><small>${tx('Approx. VRAM fit')} · ${fit.estimated_gb.toFixed(1)} → ${next.estimated_gb.toFixed(1)} GB · ${formatChoiceLabel(preserve ? '1 level down' : '2 levels down')}</small></div>
         <button type="button" class="btn sm" data-action="graphics-preset" data-profile="${preserve ? 'flow-memory-light' : 'flow-memory'}"
           title="Series S · ${tx('Performance')} · ${tx('Frame generation')} OFF"
           ${state.editingProfile || next.estimated_gb >= fit.estimated_gb ? 'disabled' : ''}>${tx('Trim to fit')}</button>

@@ -16,6 +16,7 @@ function fixture() {
   const toolbar = { title: 'game/bindings.ini', textContent: 'game/bindings.ini (will be created on edit)' }
   const calls = [], saved = []
   const state = {
+    recordStatus() {}, document: { getElementById: () => null },
     config: { paths }, bindingsRevision: 0, bindingsQueue: Promise.resolve(), bindingsSaveTimer: undefined,
     bindingsState: undefined, bindingsSource: undefined, bindingsLoading: false, bindingsError: undefined, capturingBind: null,
     tab: 'Settings', settingsTab: 'keybinds', savingCount: 0, structuredClone, t: String,

@@ -227,7 +227,7 @@ export function applyGraphicsPreset(id: string): void {
   if (id === 'flow-memory' || id === 'flow-memory-light') {
     const preset = compactMemoryPreset()
     if (id === 'flow-memory-light') preset.settings.texture_detail = '1 level down'
-    applyWithUndo(preset, 'FLOW · 8 GB')
+    applyWithUndo(preset, 'FLOW · VRAM')
     return
   }
   const preset = graphicsPresets().find(item => item.id === id)

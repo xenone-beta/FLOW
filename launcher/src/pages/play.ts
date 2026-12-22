@@ -1,3 +1,4 @@
+import { played } from '../flow'
 import { currentFit } from '../vram-fit'
 import { renderProfileSelect } from '../profiles'
 import { backendText } from '../backend-text'
@@ -247,7 +248,7 @@ function renderHome(): string {
     `<path d="M0 ${84+i*5} C140 ${-60+i*8},195 ${245-i*4},385 ${28+i*6} S590 ${210-i*7},710 ${12+i*4}"/>`).join('')
   return `<section class="flow-home">
     <div class="flow-hero"><svg viewBox="0 0 700 180" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
-      <strong>FLOW · ${esc(state.boot.appVersion)}</strong><div id="flow-status">${homeStatus()}</div></div>
+      <strong>FLOW · ${esc(state.boot.appVersion)}</strong><div id="flow-status">${homeStatus()}</div><div id="flow-playtime">${played()}</div></div>
     <div class="flow-home-options"><label for="play-profile">${tx('Settings profile')}</label>${renderProfileSelect('play-profile')}
       <button class="btn sm" data-jump-settings="graphics">${tx('Graphics')}</button>
       <button class="btn sm" data-jump-settings="display">${tx('Display')}</button></div>
