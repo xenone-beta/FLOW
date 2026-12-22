@@ -1,6 +1,7 @@
 // Traditional Chinese launcher translations.
 // Adapted from the Simplified Chinese catalog with OpenCC and Taiwan-specific wording.
 export default {
+  "Home": "首頁",
   "Launcher and core builds differ. Shader preparation may fail.": "啟動器與核心的組建版本不同，著色器準備可能失敗。",
   "No matching bundled flow.exe found.": "找不到相符的隨附 flow.exe。",
   "Use bundled flow.exe": "使用隨附的 flow.exe",

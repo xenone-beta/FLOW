@@ -11,8 +11,8 @@ impl Layout<'_> {
             match block {
                 Block::Header(version) => {
                     widgets::logo(&mut canvas, t, Point::new(r.x, r.y), ROW);
-                    let brand = TextStyle::new(Face::ItalicBlack, 15.0);
-                    let end = left(&mut canvas, r.x + ROW + 7.0, y, "FLOW", brand, t.fg);
+                    let brand = TextStyle::new(Face::Bold, 15.0);
+                    let end = left(&mut canvas, r.x + ROW + 7.0, y, "FLOW   /   F9", brand, t.fg);
                     let version = fit(version, VALUE, r.right() - end - 10.0);
                     right(&mut canvas, r.right(), y, &version, VALUE, t.muted);
                 }
@@ -35,7 +35,7 @@ impl Layout<'_> {
                 Block::Meter { label, value, fraction, warn } => {
                     let bar = Rect::new(r.x + 106.0, y - 2.5, r.width - 106.0 - 72.0, 5.0);
                     if let Some(f) = fraction.filter(|f| f.is_finite()) {
-                        widgets::meter(&mut canvas, t, bar, f.clamp(0.0, 1.0), false);
+                        widgets::meter(&mut canvas, t, bar, f.clamp(0.0, 1.0), true);
                     }
                     left(&mut canvas, r.x, y, label, LABEL, t.muted);
                     let colour = if warn { t.warn } else { t.fg };
@@ -139,13 +139,20 @@ fn trio(c: &mut Canvas, t: &Theme, r: Rect, lows: Lows) {
     }
 }
 
+pub(crate) fn vram_colour(t: &Theme, used: u64, budget: u64) -> Rgb {
+    if budget == 0 { t.fg }
+    else if used >= budget { t.danger }
+    else if used >= budget - budget / 10 { t.warn }
+    else { t.fg }
+}
+
 fn memory(c: &mut Canvas, t: &Theme, r: Rect, vram: &Vram) {
     let y = r.y + ROW / 2.0;
     left(c, r.x, y, "VRAM", LABEL, t.muted);
     let target = vram.target.filter(|&n| n > 0).unwrap_or(vram.budget);
-    let of = if target > 0 { format!(" of {:.1} GB", gb(target)) } else { " GB".into() };
+    let of = if target > 0 { format!(" / {:.1} GB · {:.0}%", gb(target), (100.0 * vram.used as f64 / target as f64).min(999.0)) } else { " GB".into() };
     let end = right(c, r.right(), y, &of, LABEL, t.muted);
-    let colour = if target > 0 && vram.used > target { t.warn } else { t.fg };
+    let colour = vram_colour(t, vram.used, target);
     right(c, end, y, &format!("{:.1}", gb(vram.used)), VALUE, colour);
 
     let bar = Rect::new(r.x, r.y + ROW + 6.0, r.width, 8.0);
@@ -172,6 +179,15 @@ fn memory(c: &mut Canvas, t: &Theme, r: Rect, vram: &Vram) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn memory_pressure_thresholds() {
+        let t = Theme::EMBER;
+        assert_eq!(vram_colour(&t, 1, 0), t.fg);
+        assert_eq!(vram_colour(&t, 899, 1000), t.fg);
+        assert_eq!(vram_colour(&t, 900, 1000), t.warn);
+        assert_eq!(vram_colour(&t, 1000, 1000), t.danger);
+    }
 
     #[test]
     fn four_digit_rate_keeps_the_side_column_inside_the_padding() {

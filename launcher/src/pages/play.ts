@@ -1,3 +1,5 @@
+import { currentFit } from '../vram-fit'
+import { renderProfileSelect } from '../profiles'
 import { backendText } from '../backend-text'
 import { defaultUpscalerMode, icons, outputSize } from '../controls'
 import { updateFrameMetrics } from '../frameMetrics'
@@ -222,8 +224,54 @@ export function launchNotices(): string {
       `
 }
 
+function homeStatus(): string {
+  const [heading, detail] = playHeading()
+  return `<h1>${esc(heading)}</h1><p>${esc(detail)}</p>`
+}
+
+function homeMetrics(): string {
+  const fit = currentFit()
+  const number = (n: number) => n.toLocaleString(getLanguage(), { maximumFractionDigits: 1 })
+  const value = fit.budget_gb > 0
+    ? `<bdi>${number(fit.estimated_gb)} / ${tx('{0} GB',number(fit.budget_gb))}</bdi>
+       <progress class="${fit.verdict}" value="${Math.min(fit.estimated_gb,fit.budget_gb)}" max="${fit.budget_gb}"></progress>`
+    : tx('Not checked')
+  return `<div class="flow-home-stats"><span>${tx('Graphics')}</span><strong>${esc(graphicsSummary())}</strong>
+    <span>${tx('Frame rate limit')}</span><b>${esc(formatChoiceLabel(settingValue('frame_rate')))}</b></div>
+    <div class="flow-home-vram"><span>${tx('Approx. VRAM fit')}</span>${value}</div>`
+}
+
+function renderHome(): string {
+  if (state.firstRunPending) return renderFirstRunSetup()
+  const lines = Array.from({length: 17}, (_,i) =>
+    `<path d="M0 ${84+i*5} C140 ${-60+i*8},195 ${245-i*4},385 ${28+i*6} S590 ${210-i*7},710 ${12+i*4}"/>`).join('')
+  return `<section class="flow-home">
+    <div class="flow-hero"><svg viewBox="0 0 700 180" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
+      <strong>FLOW · ${esc(state.boot.appVersion)}</strong><div id="flow-status">${homeStatus()}</div></div>
+    <div class="flow-home-options"><label for="play-profile">${tx('Settings profile')}</label>${renderProfileSelect('play-profile')}
+      <button class="btn sm" data-jump-settings="graphics">${tx('Graphics')}</button>
+      <button class="btn sm" data-jump-settings="display">${tx('Display')}</button></div>
+    <div id="flow-metrics">${homeMetrics()}</div>
+    <nav><button class="btn sm" data-jump-settings="launcher" data-focus-path="gameDir">${tx('Game folder')}</button>
+      <button class="btn sm" data-tab="Runtimes">${tx('Runtimes')}</button>
+      <button class="btn sm" data-process="shaders">${tx('Prepare shaders')}</button>
+      <button class="btn sm" data-tab="Logs">${tx('Logs')}</button></nav>
+  </section>`
+}
+
+function updateHome(): void {
+  if (state.firstRunPending) return updateFirstRunActions()
+  for (const [id, html] of [['flow-status', homeStatus()], ['flow-metrics', homeMetrics()]]) {
+    const node = el(id)
+    if (node && lastFacts.get(node) !== html) {
+      node.innerHTML = html
+      lastFacts.set(node, html)
+    }
+  }
+}
+
 const playPage: Page = {
-  render: renderFirstRunSetup, restoreFocus: true, update: updateFirstRunActions,
+  render: renderHome, restoreFocus: true, update: updateHome,
 }
 
 export {

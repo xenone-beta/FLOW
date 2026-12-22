@@ -402,13 +402,13 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
   scheduleColorSave()
 }
 
-const primary: Tab[] = ['Settings', 'Saves', 'Mods', 'System']
+const primary: Tab[] = ['Play', 'Settings', 'Saves', 'Mods', 'System']
 const subTabs: Partial<Record<Tab, string[]>> = {
   System: ['Health', 'Runtimes', 'Logs'],
 }
 
 function primaryTab(): Tab {
-  return state.tab === 'Logs' ? 'System' : state.tab === 'Play' ? 'Settings' : state.tab
+  return state.tab === 'Logs' ? 'System' : state.tab
 }
 
 function sectionTabs(): string {
@@ -498,7 +498,6 @@ function renderPane(): void {
   const canvas = el('canvas')
   const pane = el('pane')
   if (!canvas || !pane) return
-  if (state.tab === 'Play' && !state.firstRunPending) state.tab = 'Settings'
   canvas.dataset.screen = state.tab
   canvas.dataset.sub = state.subTab
   const sub = el('section-tabs')!
@@ -614,7 +613,7 @@ function normalizeTab(value: string): Tab {
 }
 
 function selectTab(destination: string, focus = false): void {
-  const next = destination === 'Play' && !state.firstRunPending ? 'Settings' : normalizeTab(destination)
+  const next = normalizeTab(destination)
   const sub = destination === 'Runtimes' ? 'Runtimes' : destination === 'Setup' ? 'Health'
     : next === state.tab ? state.subTab : next === 'Logs' ? 'Logs' : subTabs[next]?.[0] ?? ''
   if (state.tab !== next || sub !== state.subTab) {
@@ -993,7 +992,7 @@ function mountShell(): void {
         <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
           ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
-            aria-selected="${id === primaryTab()}">${tx(id)}
+            aria-selected="${id === primaryTab()}">${id === 'Play' ? tx('Home') : tx(id)}
             ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
           </button>`).join('')}
         </nav>

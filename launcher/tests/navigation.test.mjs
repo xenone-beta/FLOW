@@ -164,3 +164,14 @@ test('Manage profiles opens Settings, focuses the selector and removes the bar w
   s.selectTab('Saves')
   assert.equal(s.pane.innerHTML, 'saves')
 })
+
+test('Home remains reachable after setup and can return to graphics', () => {
+  const s = fixture()
+  s.firstRunPending = false
+  s.tab = 'Settings'
+  s.selectTab('Play')
+  assert.equal(s.tab, 'Play')
+  assert.equal(s.pane['aria-labelledby'], 'tab-Play')
+  s.selectTab('Settings')
+  assert.equal(s.tab, 'Settings')
+})

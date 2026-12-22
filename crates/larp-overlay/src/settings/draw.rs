@@ -33,7 +33,7 @@ fn header(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     widgets::logo(c, t, Point::new(LOGO.x, LOGO.y), LOGO.width);
     for (i, rect) in tabs(view) {
         let colour = if i == view.tab {
-            widgets::accent_slab(c, t, slab(rect));
+            c.rounded(slab(rect), 10.0, t.accent);
             t.on_accent
         } else if view.hover == Some(Target::Tab(i)) {
             t.fg
@@ -124,7 +124,8 @@ fn list(c: &mut Canvas, t: &Theme, view: &SettingsView) {
 fn row(c: &mut Canvas, t: &Theme, view: &SettingsView, i: usize, rect: Rect, setting: &Setting) {
     let selected = view.selected == i;
     if selected {
-        c.surface(rect, 8.0, t.surface);
+        c.surface(rect, 8.0, t.surface.mix(t.accent, 0.08));
+        c.rounded(Rect::new(rect.x + 2.0, rect.y + 6.0, 3.0, rect.height - 12.0), 1.5, t.accent);
     }
     let y = rect.center().y;
     let control = control_rect(&setting.control, y);
@@ -189,11 +190,11 @@ fn vram(c: &mut Canvas, t: &Theme, memory: &Vram) {
     let bold = TextStyle::new(Face::Bold, BODY.size);
     text(c, BAR.x, y, "VRAM in use", bold, t.fg);
     let gb = |bytes: u64| bytes as f64 / 1_073_741_824.0;
-    let limit = memory.target.unwrap_or(memory.budget);
+    let limit = memory.target.filter(|&n| n > 0).unwrap_or(memory.budget);
     let suffix = if limit == 0 { " GB".into() } else { format!(" of {:.1} GB", gb(limit)) };
     let x = BAR.right() - measure(&suffix, BODY);
     let used = format!("{:.1}", gb(memory.used));
-    text(c, x - measure(&used, bold), y, &used, bold, t.fg);
+    text(c, x - measure(&used, bold), y, &used, bold, crate::perf::draw::vram_colour(t, memory.used, limit));
     text(c, x, y, &suffix, BODY, t.muted);
     widgets::vram_bar(c, t, BAR, memory);
 }
@@ -236,7 +237,7 @@ fn footer(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     c.fill(rule(FOOT.x, FOOT.y, FOOT.right()), t.line);
     let style = TextStyle::new(Face::SemiBold, 14.0);
     let y = FOOT.center().y;
-    let version = fit(&format!("FLOW {}", view.version), style, 240.0);
+    let version = fit(&format!("FLOW  ·  F10  /  {}", view.version), style, 240.0);
     let left = EDGE + text(c, EDGE, y, &version, style, t.muted) + 22.0;
     let mut x = FOOT.right() - EDGE;
     for hint in view.hints.iter().rev() {

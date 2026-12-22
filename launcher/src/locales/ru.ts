@@ -1,5 +1,6 @@
 // English keys are also the fallback strings used by the launcher.
 export default {
+  "Home": "Главная",
   "Launcher and core builds differ. Shader preparation may fail.": "Сборки лаунчера и ядра различаются. Подготовка шейдеров может завершиться ошибкой.",
   "No matching bundled flow.exe found.": "В комплекте нет подходящего flow.exe.",
   "Use bundled flow.exe": "Использовать flow.exe из комплекта",

@@ -1,4 +1,5 @@
 export default {
+  "Home": "Start",
   "Launcher and core builds differ. Shader preparation may fail.": "Launcher i rdzeń pochodzą z różnych kompilacji. Przygotowanie shaderów może się nie powieść.",
   "No matching bundled flow.exe found.": "Nie znaleziono pasującego pliku flow.exe w pakiecie.",
   "Use bundled flow.exe": "Użyj dołączonego flow.exe",

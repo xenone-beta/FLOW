@@ -32,6 +32,8 @@ jobs:
       - name: Compile and verify Windows x64 package
         shell: pwsh
         run: ./scripts/build-release.ps1 -SkipInstaller
+      - name: Test FLOW HUD and memory thresholds
+        run: cargo test --locked -p larp-overlay --lib
       - name: Test launcher
         working-directory: launcher
         run: pnpm test

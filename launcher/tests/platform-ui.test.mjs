@@ -368,9 +368,9 @@ test('N14 a delayed background scan cannot reinstate an obsolete setup failure',
 
 test('FLOW alpha cannot request an upstream launcher release', async () => {
   const s = fixture()
-  s.boot.appVersion = '0.1.2'
-  s.boot.platform.archive = 'FLOW-0.1.2-ALPHA-win64.zip'
-  assert.match(s.updateMenu(), /FLOW 0\.1\.2 \[ALPHA\]/)
+  s.boot.appVersion = '0.1.4'
+  s.boot.platform.archive = 'FLOW-0.1.4-ALPHA-win64.zip'
+  assert.match(s.updateMenu(), /FLOW 0\.1\.4 \[ALPHA\]/)
   assert.doesNotMatch(s.updateMenu(), /data-link="releases"|check-update|previous-versions/)
   await s.checkForUpdates(true)
   await s.installUpdate('0.8.1')

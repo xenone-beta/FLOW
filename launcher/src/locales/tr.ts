@@ -1,4 +1,5 @@
 export default {
+  "Home": "Ana sayfa",
   "Launcher and core builds differ. Shader preparation may fail.": "Başlatıcı ve çekirdek farklı derlemelerden. Shader hazırlığı başarısız olabilir.",
   "No matching bundled flow.exe found.": "Pakette eşleşen bir flow.exe bulunamadı.",
   "Use bundled flow.exe": "Paketteki flow.exe dosyasını kullan",

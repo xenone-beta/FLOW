@@ -46,3 +46,30 @@
  .boot-splash-mark path:nth-child(3) { animation-delay:.12s }
  @keyframes flow-wave { from {stroke-dashoffset:58} to {stroke-dashoffset:0} }
 }
+
+.flow-home { display:grid; gap:16px; padding-block:4px 20px; }
+.flow-home .flow-hero {
+  isolation:isolate; position:relative; overflow:hidden; padding:clamp(20px,3vw,42px);
+  border:1px solid var(--border); border-radius:20px;
+  background:linear-gradient(112deg,var(--bg-elevated) 12%,var(--mist) 90%);
+}
+.flow-hero svg { position:absolute; inset:0 0 0 auto; width:68%; height:100%; z-index:-1;
+  stroke:var(--accent); stroke-width:1.5; fill:none; opacity:.42;
+  mask-image:linear-gradient(90deg,transparent 4%,black 95%); }
+.flow-hero strong { font:700 12px/1.3 var(--font-sans); color:var(--accent); letter-spacing:.14em }
+#flow-status h1 { font:750 clamp(22px,3vw,38px)/1.15 var(--font-sans); margin:14px 0 6px; max-width:76% }
+#flow-status p { color:var(--fg-muted); margin:0; max-width:75%; overflow-wrap:anywhere }
+.flow-home-options,.flow-home nav {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.flow-home-options .select-wrap { flex:1 1 190px; min-width:0 }
+.flow-home-options .select-native {width:100%}
+#flow-metrics {display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+#flow-metrics > div { background:var(--bg-elevated);border:1px solid var(--border);border-radius:16px;padding:20px; display:grid;gap:9px; align-content:center;overflow-wrap:anywhere }
+#flow-metrics span {color:var(--fg-muted);font-size:13px}
+#flow-metrics bdi {font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.flow-home-vram progress {appearance:none;width:100%;height:8px; border:0;border-radius:8px;overflow:hidden;--fill:var(--accent)}
+.flow-home-vram progress.tight {--fill:var(--warn)}
+.flow-home-vram progress.over {--fill:var(--danger)}
+.flow-home-vram progress::-webkit-progress-bar {background:var(--border-strong)}
+.flow-home-vram progress::-webkit-progress-value {background:var(--fill);border-radius:8px}
+.flow-home nav .btn { flex:1 1 auto }
+@media(max-width:680px) { #flow-metrics {grid-template-columns:1fr} }

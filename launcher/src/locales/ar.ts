@@ -1,4 +1,5 @@
 export default {
+  "Home": "الرئيسية",
   "Launcher and core builds differ. Shader preparation may fail.": "إصدار المشغّل مختلف عن إصدار النواة. قد يفشل إعداد المظللات.",
   "No matching bundled flow.exe found.": "لم يُعثر على ملف flow.exe مرفق مطابق.",
   "Use bundled flow.exe": "استخدام flow.exe المرفق",

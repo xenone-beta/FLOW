@@ -1,6 +1,7 @@
 // Full Korean (ko) launcher translations for FLOW.
 // English source text is the fallback and the lookup key. Keep numbered placeholders ({0}, {1}, ...) intact.
 export default {
+  "Home": "홈",
   "Launcher and core builds differ. Shader preparation may fail.": "런처와 코어의 빌드가 다릅니다. 셰이더 준비에 실패할 수 있습니다.",
   "No matching bundled flow.exe found.": "빌드가 일치하는 동봉된 flow.exe를 찾지 못했습니다.",
   "Use bundled flow.exe": "동봉된 flow.exe 사용",

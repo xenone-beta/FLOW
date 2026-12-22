@@ -62,7 +62,7 @@ pub(crate) fn capabilities(base: &Path, c: &Config) -> Capabilities {
     let root = c.paths.larp_exe.parent().map(Path::to_owned);
     let facts = Capabilities {
         update_mode: "manual",
-        archive: "FLOW-0.1.2-ALPHA-win64.zip",
+        archive: "FLOW-0.1.4-ALPHA-win64.zip",
         profile: true,
         agility: true,
         shortcut: true,

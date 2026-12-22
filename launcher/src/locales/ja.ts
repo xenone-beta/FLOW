@@ -1,6 +1,7 @@
 // Full Japanese (ja) launcher translations for FLOW.
 // English source text is the fallback and the lookup key. Keep numbered placeholders ({0}, {1}, ...) intact.
 export default {
+  "Home": "ホーム",
   "Launcher and core builds differ. Shader preparation may fail.": "ランチャーとコアのビルドが異なります。シェーダーの準備に失敗する可能性があります。",
   "No matching bundled flow.exe found.": "一致する同梱の flow.exe が見つかりません。",
   "Use bundled flow.exe": "同梱の flow.exe を使う",

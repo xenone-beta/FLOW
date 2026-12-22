@@ -5,7 +5,7 @@ use crate::geometry::Size;
 use crate::theme::Theme;
 use crate::{Limiter, Vram};
 
-mod draw;
+pub(crate) mod draw;
 mod graph;
 mod layout;
 

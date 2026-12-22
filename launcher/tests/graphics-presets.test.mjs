@@ -420,3 +420,15 @@ test('FLOW 8 GB is opt-in, respects pins and restores prior settings', () => {
     assert.ok(!('frame_generation' in app.compactMemoryPreset().settings))
   }
 })
+
+test('8 GB mild trim preserves more texture detail and supports undo', () => {
+  for (const arch of ['ampere', 'rdna3']) {
+    const s = fixture(arch)
+    s.hardware.vramBytes = 8 * 2 ** 30
+    s.values.texture_detail = 'full'
+    s.applyGraphicsPreset('flow-memory-light')
+    assert.equal(s.values.texture_detail, '1 level down')
+    s.undoGraphicsPreset()
+    assert.equal(s.values.texture_detail, 'full')
+  }
+})
