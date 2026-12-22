@@ -84,7 +84,9 @@ fn rate(c: &mut Canvas, t: &Theme, r: Rect, displayed: f32, real: Option<f32>) {
     let displayed = digits(displayed);
     let mut style = TextStyle::new(Face::Bold, 46.0);
     style.size *= (available / measure(&displayed, style)).min(1.0);
-    let x = left(c, r.x, r.center().y - 0.5, &displayed, style, t.accent) + 8.0;
+    let end = left(c, r.x, r.center().y - 0.5, &displayed, style, t.fg);
+    // Anchor the generation column to the right edge, independently of digit widths.
+    let x = if real.is_some() { r.right() - side - 1.5 } else { end + 8.0 };
     if let Some(value) = real {
         left(c, x, r.y + 8.5, "FPS", units, t.muted);
         // Both runs share the baseline of the lower line in the mock.

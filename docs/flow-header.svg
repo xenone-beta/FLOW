@@ -1,0 +1,35 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 244" role="img" aria-labelledby="title description">
+  <title id="title">FLOW</title>
+  <desc id="description">Windows x64 · Alpha</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2=".2">
+      <stop stop-color="#101619"/><stop offset="1" stop-color="#12322e"/>
+    </linearGradient>
+    <linearGradient id="mint">
+      <stop stop-color="#61efb3" stop-opacity="0"/><stop offset=".34" stop-color="#61efb3"/><stop offset="1" stop-color="#8cecff"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1120" height="244" rx="26"/></clipPath>
+    <path id="a" d="M470 174 C624 243 693 34 788 79 S999 216 1156 8"/>
+    <path id="b" d="M470 174 C624 243 693 34 788 79 S999 216 1156 8" transform="translate(0 5)"/>
+    <g id="pair"><use xlink:href="#a"/><use xlink:href="#b"/></g>
+    <g id="six"><use xlink:href="#pair"/><use xlink:href="#pair" y="10"/><use xlink:href="#pair" y="20"/></g>
+    <g id="fan"><use xlink:href="#six"/><use xlink:href="#six" y="30"/><use xlink:href="#six" y="60"/></g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1120" height="244" fill="url(#background)"/>
+    <g fill="none" stroke="url(#mint)" stroke-width="1.25" opacity=".75">
+      <use xlink:href="#fan" y="-25"/><use xlink:href="#fan" transform="translate(0 280) scale(1 -1)" opacity=".42"/>
+    </g>
+    <g transform="translate(54 55) scale(1.65)" fill="none" stroke="#61efb3" stroke-width="6" stroke-linecap="round">
+      <path transform="translate(4 0)" d="M10 22 C21 4 37 31 50 13"/>
+      <path transform="translate(2 13)" d="M10 22 C21 4 37 31 50 13"/>
+      <path transform="translate(0 26)" d="M10 22 C21 4 37 31 50 13"/>
+    </g>
+    <g fill="none" stroke="#f4fff9" stroke-width="14">
+      <path d="M191 141V80H241 M191 107H232 M267 73V134H316"/>
+      <circle cx="363" cy="107" r="30"/>
+      <path d="M416 75L434 136H438L456 84H460L478 136H482L500 75"/>
+    </g>
+    <text x="71" y="192" fill="#98d9c5" font-family="monospace" font-size="18" font-weight="bold" letter-spacing="3">WINDOWS x64   /   ALPHA</text>
+  </g>
+</svg>
