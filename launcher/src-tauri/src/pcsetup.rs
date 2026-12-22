@@ -30,11 +30,11 @@ include!(concat!(env!("OUT_DIR"), "/shipped_shaders.rs"));
 
 pub(crate) const SHADOW_OD: &str = "nvidia-od/191ecaed66eea3b1.compute.dxil";
 
-// The published v0.7.7 pack (updated water replacement shaders, unchanged in v0.7.8).
+// FLOW 0.1.0 ALPHA, Windows 2025, Actions run 50850284876 (cb15a2931808).
 // Pin one digest over the sorted release manifest (name, NUL, binary SHA-256), including
 // the guarded variant. Regenerate with bundled_shader_fingerprint when shipping changed
 // replacements. Launcher-only builds never read Cargo's DXC outputs.
-const SHADER_PACK_SHA256: &str = "07c01fdb1554eda6d3cd1116d094bc9f6fa619722bcd6c1bfff40d2850d57ebf";
+const SHADER_PACK_SHA256: &str = "a7bf83d78e3401f0bcdf73e1e8495a4c6999fb7a11979f65966ebb2c4fde5b22";
 
 fn shader_fingerprint(dir: &Path, names: &[&str]) -> Result<String> {
     shader_fingerprint_with(dir, names, |_| None)

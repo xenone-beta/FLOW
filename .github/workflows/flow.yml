@@ -1,6 +1,9 @@
 name: FLOW Windows Alpha
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['launcher/src-tauri/src/pcsetup.rs']
 permissions:
   contents: read
 jobs:
