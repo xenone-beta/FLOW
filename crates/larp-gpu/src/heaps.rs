@@ -66,7 +66,7 @@ const MOST: u64 = 32 << 20;
 const STEP: u64 = 64 << 10;
 /// Let buffers made every frame keep reusing the spare under pressure.
 const SPARE_IDLE_MS: u64 = 5_000;
-/// VGLALALA's vodka-rdna 9cd83d07: one sweep interval past the budget.
+/// VGLALALA's flow-rdna 9cd83d07: one sweep interval past the budget.
 const OVER_BUDGET_IDLE_MS: u64 = 1_000;
 
 /// A heap's size for [`Kind::CardTilesFixed`]. Port of the standalone

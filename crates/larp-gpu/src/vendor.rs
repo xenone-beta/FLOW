@@ -430,7 +430,7 @@ pub(crate) fn blackwell_gpu() -> bool {
     policy().family == GpuFamily::NvidiaBlackwell
 }
 
-/// Before any worker, heap probe or cache key (vodka-rdna 830c64b, 48f5910).
+/// Before any worker, heap probe or cache key (flow-rdna 830c64b, 48f5910).
 pub(crate) fn init(
     vendor_id: u32,
     device_id: u32,

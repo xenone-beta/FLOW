@@ -10,7 +10,7 @@ import { recordOutcome, finishTask, reportEvent, terminalEvent } from '../outcom
 
 const event = { kind: 'review', task: 'repo/pr/1928/review', revision: 'a'.repeat(40), verification: 'passed' }
 function log(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'vodka-test-'))
+  const dir = mkdtempSync(join(tmpdir(), 'flow-test-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const file = join(dir, 'outcomes.jsonl')
   return { file, write: e => recordOutcome({ ...event, ...e }, { file }),
@@ -125,9 +125,9 @@ test('a corrected visual decision for the same bundle is distinct from a retry',
 test('stdin terminal callback records explicit dispositions only in an isolated private log', t => {
   const { file, rows } = log(t)
   if (process.platform !== 'win32' || !/^F:[\\/]/i.test(file)) return t.skip('requires private F: temp')
-  const env = { ...process.env, VODKA_OUTCOMES_PATH: file, VODKA_MODEL: 'model-a', VODKA_HARNESS: 'host' }
-  for (const key of ['CI', 'NODE_TEST_CONTEXT', 'VODKA_EVIDENCE_FIXTURE', 'VODKA_FIXTURE',
-    'VODKA_DRY_RUN', 'VODKA_OUTCOMES_DISABLED']) delete env[key]
+  const env = { ...process.env, FLOW_OUTCOMES_PATH: file, FLOW_MODEL: 'model-a', FLOW_HARNESS: 'host' }
+  for (const key of ['CI', 'NODE_TEST_CONTEXT', 'FLOW_EVIDENCE_FIXTURE', 'FLOW_FIXTURE',
+    'FLOW_DRY_RUN', 'FLOW_OUTCOMES_DISABLED']) delete env[key]
   const script = fileURLToPath(new URL('../outcomes.mjs', import.meta.url))
   const callback = fields => {
     const input = JSON.stringify({ ...event, terminal: true, operation: 'review', operationKey: 'private',

@@ -9,7 +9,7 @@ fn windows_catalog_is_ordered_and_lookup_accepts_only_exact_package_ids() {
         ("sdl", "", "archive", "SDL3.dll sdl3-license.txt"),
         ("dlss", "dlss", "files", "nvngx_dlss.dll"),
         ("dlss-rr", "dlss", "files", "nvngx_dlssd.dll"),
-        ("dlss-latewarp", "dlss", "files", "nvngx_latewarp.dll"),
+        ("dlss-latewarp", "dlss", "local", "nvngx_latewarp.dll"),
         ("dlss-nr", "dlss", "pinned", "nvngx_dlssnr.dll"),
         (
             "dlss-nr-compat",
@@ -63,6 +63,7 @@ fn windows_catalog_is_ordered_and_lookup_accepts_only_exact_package_ids() {
         let package = lookup(id).unwrap();
         assert_eq!((package.id, package.folder), (id, folder));
         let (url, source) = match package.source {
+            Source::Local => ("", "local"),
             Source::Files { base } => (base, "files"),
             Source::Archive { url, pin: None } => (url, "archive"),
             Source::Archive {
@@ -73,11 +74,11 @@ fn windows_catalog_is_ordered_and_lookup_accepts_only_exact_package_ids() {
                 (url, "pinned")
             }
         };
-        assert!(url.starts_with("https://"));
+        assert!(if policy == "local" { url.is_empty() } else { url.starts_with("https://") });
         assert_eq!(source, policy, "{id}");
         for member in package.members {
             assert!(valid_hash(member.sha256), "{id}/{}", member.name);
-            assert_eq!(member.in_archive.is_empty(), policy == "files");
+            assert_eq!(member.in_archive.is_empty(), matches!(policy, "files" | "local"));
         }
     }
     for id in ["", "all", "SDL", "sdl ", "../sdl", "unknown"] {
@@ -138,9 +139,9 @@ fn nr_packages_reject_shared_directories() {
 
 #[cfg(windows)]
 #[test]
-#[ignore = "set VODKA_TEST_NR_ARCHIVE to the pinned standalone ZIP for an offline extraction check"]
+#[ignore = "set FLOW_TEST_NR_ARCHIVE to the pinned standalone ZIP for an offline extraction check"]
 fn nr_archive_installs_only_the_selected_dll() {
-    let zip = std::env::var_os("VODKA_TEST_NR_ARCHIVE").unwrap();
+    let zip = std::env::var_os("FLOW_TEST_NR_ARCHIVE").unwrap();
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     for id in ["dlss-nr", "dlss-nr-compat"] {

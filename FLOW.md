@@ -1,17 +1,9 @@
-# FLOW 0.1.0 [ALPHA] · Windows x64
+# Сборка FLOW
 
-Изменено 21 декабря 2026 года. Форк [VODKA 0.8.1](https://github.com/skuza-oss/vodka/tree/da4549a766325faecbd58d7c0b830b1614d2b44b) под GPL-3.0. Сохранены исходный код ядра, авторство и LICENSE.
-
-Новые значок, заставка и мятная тема Ember. Убраны кнопки сообщества и донатов. Обновление лаунчера через исходный проект отключено. Остались исходная навигация, названия исполняемых файлов, некоторые тексты VODKA, загрузки компонентов и ссылки диагностики. Документация ниже относится к исходному проекту. Не устанавливайте поверх него. Перед тестом сделайте копии сохранений и настроек.
-
-## Сборка
-
-В отдельный Git-репозиторий поместите содержимое корня проекта вместе с .github. В основной ветке откройте Actions → FLOW Windows Alpha → Run workflow. После успешного запуска скачайте артефакт и распакуйте внутренний ZIP целиком. Запуск через vodka-launcher.exe. Игровые файлы в комплект не входят.
-
-Локально в чистом Git checkout с коммитом на Windows x64 нужны Rust через rustup, Visual Studio Build Tools C++ x64, Windows SDK с DXC, Node 24, pnpm 11 и WebView2. В PowerShell из корня выполните
+Для Windows x64 нужны Git, rustup, Visual Studio Build Tools с C++ x64, Windows SDK с DXC, Node.js 24 и pnpm 11. В PowerShell из чистого Git checkout с коммитом выполните
 
     ./scripts/build-release.ps1 -SkipInstaller
 
-Архив появится в dist. Для проверки интерфейса из launcher выполните pnpm install --frozen-lockfile, pnpm build и pnpm test. Веб-часть требует Tauri для нативных операций.
+Готовый ZIP и SHA256SUMS.txt появятся в dist. В GitHub Actions откройте FLOW Windows Alpha → Run workflow. Изменения версии в launcher/package.json или проверок в pcsetup.rs на main также запускают сборку.
 
-В среде Linux проверены сборка интерфейса и тесты JS. Сценарий Actions, сборка Rust/Windows, запуск игры и работа GPU не проверены. Полного аудита безопасности не проводилось.
+Для проверки интерфейса в launcher выполните pnpm install --frozen-lockfile, pnpm build и pnpm test. Нативные операции требуют Tauri.

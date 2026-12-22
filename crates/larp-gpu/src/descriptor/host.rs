@@ -579,7 +579,7 @@ fn buffer_layout(view: &View) -> Option<BufferLayout> {
 }
 
 // t255 layout adapted from lemonteaau's iceboerg00/larp-amd#209 via
-// VGLALALA/vodka-rdna 1d86ea3. Keep the original flags and slot tracking:
+// VGLALALA/flow-rdna 1d86ea3. Keep the original flags and slot tracking:
 // a CBV has a discriminator on AMD, but never a raw buffer's element stride.
 fn stride_word(stride: Option<u32>, kind: u32, constant: bool, amd: bool) -> u32 {
     match stride {
@@ -679,7 +679,7 @@ pub(crate) fn probe_view_limit() {
         };
         // The replacement lighting shaders use the portable heap's fixed slots.
         // On Radeon, translating for the larger heap also crashes amdxc64
-        // on RT resolves (vodka-rdna 1e96b93). Other drivers keep the probe.
+        // on RT resolves (flow-rdna 1e96b93). Other drivers keep the probe.
         let probe = crate::vendor::policy().probe_large_heap;
         let views = if probe && fits(UNCAPPED_VIEWS) {
             UNCAPPED_VIEWS
@@ -2862,7 +2862,7 @@ impl HostHeap {
         batch: Option<&mut RemakeBatch>, write_ready: Option<&WriteReady>,
     ) -> (Mirrored, Option<u32>, bool) {
         let for_draw = matches!(by, By::Draw | By::HeapPass);
-        // Original VODKA lock-free fast path for already-published draw slots:
+        // Original FLOW lock-free fast path for already-published draw slots:
         // avoids serializing all translator threads on `self.made` mutex when
         // the slot is unchanged (`for_draw && !again`).
         #[cfg(not(feature = "diagnostics"))]

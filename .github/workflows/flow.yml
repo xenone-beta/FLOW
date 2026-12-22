@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['launcher/src-tauri/src/pcsetup.rs']
+    paths: ['launcher/src-tauri/src/pcsetup.rs', 'launcher/package.json']
 permissions:
   contents: read
 jobs:
@@ -27,7 +27,7 @@ jobs:
           pnpm test
       - uses: actions/upload-artifact@v4
         with:
-          name: FLOW-0.1.0-ALPHA
+          name: FLOW-0.1.1-ALPHA
           if-no-files-found: error
           path: |
             dist/*.zip

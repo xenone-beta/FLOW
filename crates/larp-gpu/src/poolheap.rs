@@ -648,7 +648,7 @@ impl AliasPolicy {
             // Explicitly empty disables just this rule, leaving the older safeguards intact.
             own: own.map_or_else(|| vec![DXGI_FORMAT_R11G11B10_FLOAT.0], formats),
             whole: whole.map_or_else(Vec::new, formats),
-            // VODKA already gives each member its own memory on roomy cards.
+            // FLOW already gives each member its own memory on roomy cards.
             // Do not raise the global overlap threshold on tight budgets.
             min: min.and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(TILED_MIN).clamp(0.0, 1.0),
             automatic: own.is_none(),
@@ -1302,7 +1302,7 @@ fn layout_respects(
 }
 
 /// Placed alias-pool packing in several orders (`LARP_POOL_PACK`, up to
-/// 256 members; `LARP_UHD_PACK`, up to 1024; ported from VODKA v0.7.1),
+/// 256 members; `LARP_UHD_PACK`, up to 1024; ported from FLOW v0.7.1),
 /// each member at the lowest aligned offset where it overlaps everything
 /// placed by no more than `allow` and only what it `shares` a page with
 /// ([`pack_offset`]). The layout whose heaps come to the fewest bytes is
@@ -1387,7 +1387,7 @@ fn multi_order_pack(
 
 /// The lowest `alignment`-aligned offset for a member of `size` bytes that
 /// overlaps every placed `(from, to, j)` by no more than `allow(j)`, and
-/// only those it `shares` a page with (ported from VODKA v0.7.1). With
+/// only those it `shares` a page with (ported from FLOW v0.7.1). With
 /// `phys_hint` (from the console's page map laid end to end), the hint on
 /// its alignment is tried first, up then down, so staggered console
 /// members keep their console layout where that is allowed.

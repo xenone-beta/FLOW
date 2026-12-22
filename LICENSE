@@ -672,3 +672,12 @@ may consider it more useful to permit linking proprietary applications with
 the library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
+
+-------------------------------------------------------------------------------
+FLOW attribution notice (separate from the GPL text above)
+
+FLOW includes and modifies VODKA 0.8.1 by skuza and contributors.
+https://github.com/skuza-oss/vodka/tree/da4549a766325faecbd58d7c0b830b1614d2b44b
+Original copyright and license notices remain in effect.
+FLOW changes, 2026-12-21 and 2026-12-22: branding, launcher, runtime naming,
+component delivery and release packaging. Source: https://github.com/xenone-beta/FLOW

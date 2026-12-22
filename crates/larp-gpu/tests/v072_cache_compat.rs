@@ -1,5 +1,5 @@
 //! Release guard for v0.7.2 (eeb86ae). Run after building larp with the release DXC.
-//! Set VODKA_SHADER_REPLACE_DIR to check a staged package instead of the build tree.
+//! Set FLOW_SHADER_REPLACE_DIR to check a staged package instead of the build tree.
 //! Before building, use `-- --skip shipped_replacements` to check just the source invariants.
 //! A new executable still changes the manifest identity. These checks guard the
 //! formats and key inputs, not actual driver acceptance or a warm launch.
@@ -235,11 +235,11 @@ fn sha256(dir: &Path, names: &[String]) -> Vec<String> {
             "-NonInteractive",
             "-Command",
             r#"$ErrorActionPreference = 'Stop'
-            foreach ($name in $env:VODKA_HASH_FILES.Split('|')) {
+            foreach ($name in $env:FLOW_HASH_FILES.Split('|')) {
                 (Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash.ToLowerInvariant()
             }"#,
         ])
-        .env("VODKA_HASH_FILES", names.join("|"))
+        .env("FLOW_HASH_FILES", names.join("|"))
         .output()
         .unwrap();
     #[cfg(not(windows))]
@@ -265,14 +265,14 @@ fn sha256(dir: &Path, names: &[String]) -> Vec<String> {
 
 #[test]
 fn shipped_replacements() {
-    let package = std::env::var_os("VODKA_SHADER_REPLACE_DIR");
+    let package = std::env::var_os("FLOW_SHADER_REPLACE_DIR");
     let dir = package
         .as_ref()
         .map(PathBuf::from)
         .unwrap_or_else(|| repo().join("target/shader-replace"));
     assert!(
         dir.is_dir(),
-        "missing {}: build larp first or set VODKA_SHADER_REPLACE_DIR to a staged shader-replace folder",
+        "missing {}: build larp first or set FLOW_SHADER_REPLACE_DIR to a staged shader-replace folder",
         dir.display()
     );
     let expected: BTreeMap<_, _> = SHA256SUMS
@@ -328,7 +328,7 @@ fn shipped_replacements() {
 
 // Updated 926c46bab3b86bd6.compute.dxil and the 13 guarded ray-query
 // replacement shaders with Windows SDK 10.0.26100.0 DXC. Other files come from
-// the published vodka-win64.zip (SHA-256
+// the published flow-win64.zip (SHA-256
 // 1409b689d96a380bb0b36298226e581eb538212732ccae8a753325f211e23760).
 const SHA256SUMS: &str = "\
 29a9b3b7e9771f6f13161212b82cc83ec6afad7132f9e17a9f675b0e4d6799e3  002e93a6cc2aa355.compute.dxil

@@ -1215,11 +1215,11 @@ pub(crate) mod tests {
 
         // Each process reads the opt-in once. Exercise all settings without
         // changing the environment under other tests.
-        let Ok(expected) = std::env::var("VODKA_TEST_AUDIO_MMCSS") else {
+        let Ok(expected) = std::env::var("FLOW_TEST_AUDIO_MMCSS") else {
             for value in [None, Some("0"), Some("1")] {
                 let mut child = std::process::Command::new(std::env::current_exe().unwrap());
                 child.args(["--exact", std::thread::current().name().unwrap()])
-                    .env("VODKA_TEST_AUDIO_MMCSS", value.unwrap_or("0"))
+                    .env("FLOW_TEST_AUDIO_MMCSS", value.unwrap_or("0"))
                     .env_remove("LARP_AUDIO_MMCSS");
                 if let Some(value) = value {
                     child.env("LARP_AUDIO_MMCSS", value);

@@ -20,11 +20,11 @@ const script = launcherScript(functions.map(n => n.getText().replace(/^export /,
 function fixture() {
   const calls = []
   const config = {
-    launch: {}, paths: { larpExe: '/install/vodka.exe', gameDir: '/game' },
+    launch: {}, paths: { larpExe: '/install/flow.exe', gameDir: '/game' },
     linux: { runner: 'proton', wine: '', pins: { frame_generation: 'off' } },
   }
   const platform = {
-    updateMode: 'manual', archive: 'vodka-linux-x86_64.tar.gz', profile: false, agility: false,
+    updateMode: 'manual', archive: 'flow-linux-x86_64.tar.gz', profile: false, agility: false,
     defaultPins: { frame_generation: 'off' }, requiredChecks: ['setup'], runnerChoices: ['proton', 'wine'], actions: ['checkSetup', 'installCompiler'],
     pickers: [['gameDir', 'fileOrDirectory'], ['wine', 'file'], ['proton', 'directory']],
     runtimeDir: '/install', core: config.paths.larpExe, messages: [],
@@ -53,14 +53,14 @@ test('System opens the selected component or root by ID and never asks for a dir
   await s.openRuntimeFolder('dlss')
   await s.openRuntimeFolder('')
   assert.deepEqual(structuredClone(s.calls), [
-    ['open_runtime_folder', { larpExe: '/install/vodka.exe', id: 'dlss' }],
-    ['open_runtime_folder', { larpExe: '/install/vodka.exe', id: null }],
+    ['open_runtime_folder', { larpExe: '/install/flow.exe', id: 'dlss' }],
+    ['open_runtime_folder', { larpExe: '/install/flow.exe', id: null }],
   ])
 })
 
 test('manual releases exclude updater calls and Agility even with a stale catalog', async () => {
   const s = fixture()
-  assert.match(s.updateMenu(), /vodka-linux-x86_64\.tar\.gz[^]*data-link="releases"/)
+  assert.match(s.updateMenu(), /flow-linux-x86_64\.tar\.gz[^]*data-link="releases"/)
   assert.doesNotMatch(s.updateMenu(), /check-update|previous-versions/)
   await s.checkForUpdates(false)
   await s.checkForUpdates(true)
@@ -128,7 +128,7 @@ test('releasing a pin restores the previous value without a title settings write
 
 test('cancelling both import choices leaves the prior settings pending', async () => {
   const s = fixture()
-  s.boot.platform.importPath = '/config/vodka/launcher.json'
+  s.boot.platform.importPath = '/config/flow/launcher.json'
   s.confirmAction = async () => false
   await s.reviewLauncherImport()
   assert.equal(s.calls.length, 0)
@@ -368,8 +368,8 @@ test('N14 a delayed background scan cannot reinstate an obsolete setup failure',
 
 test('FLOW alpha cannot request an upstream launcher release', async () => {
   const s = fixture()
-  s.boot.platform.archive = 'FLOW-0.1.0-ALPHA-win64.zip'
-  assert.match(s.updateMenu(), /FLOW 0\.1\.0 \[ALPHA\]/)
+  s.boot.platform.archive = 'FLOW-0.1.1-ALPHA-win64.zip'
+  assert.match(s.updateMenu(), /FLOW 0\.1\.1 \[ALPHA\]/)
   assert.doesNotMatch(s.updateMenu(), /data-link="releases"|check-update|previous-versions/)
   await s.checkForUpdates(true)
   await s.installUpdate('0.8.1')

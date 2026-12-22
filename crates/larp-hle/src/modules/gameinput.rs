@@ -435,7 +435,7 @@ fn alert_key(mut keys: Vec<KeyState>) -> Vec<KeyState> {
 #[test]
 fn the_alert_key_is_the_one_the_alerts_name_and_no_other_hotkey() {
     assert_eq!(mnk::vk_name(ALERT_KEY), larp_gpu::overlay::advisor::DISMISS_KEY);
-    // F5 to F10 are VODKA's own (on-foot, cursor, first person, vehicle
+    // F5 to F10 are FLOW's own (on-foot, cursor, first person, vehicle
     // auto-center, performance panel, settings menu).
     assert!(!(0x74..=0x79).contains(&ALERT_KEY));
     // With no alert shown the title keeps the key.

@@ -51,6 +51,7 @@ impl Member {
 }
 
 enum Source {
+    Local,
     Archive {
         url: &'static str,
         pin: Option<&'static str>,
@@ -161,9 +162,7 @@ const PACKAGES: &[Package] = &[
         title: "NVIDIA Reflex 2 Frame Warp 310.7",
         detail: "Reduces camera input latency on RTX cards (optional).",
         folder: "dlss",
-        source: Source::Files {
-            base: "https://github.com/skuza-oss/vodka-runtimes/releases/download/latewarp-310.7",
-        },
+        source: Source::Local,
         members: &[Member::new(
             "nvngx_latewarp.dll",
             "",
@@ -208,7 +207,7 @@ const PACKAGES: &[Package] = &[
             pin: Some("032735c063d372d52961ca4583d449fa2f800be74d5d6373da3ee9b574bc0860"),
         },
         members: &[
-            // Use a private name so Windows only loads the DLL when VODKA requests it.
+            // Use a private name so Windows only loads the DLL when FLOW requests it.
             Member::new(
                 "dlssg_sm86.dll",
                 "version.dll",
@@ -848,6 +847,7 @@ fn install_one(
     let report = |message: &str, bytes, total| progress(app, package, message, bytes, total);
     let missing = batch.automatic.then_some(current.missing.as_slice());
     let staged = match package.source {
+        Source::Local => bail!("Import nvngx_latewarp.dll from System → Runtimes."),
         Source::Archive { url, .. } => {
             let file = download(
                 report,
@@ -889,7 +889,7 @@ fn install_one(
 fn bulk_packages() -> impl Iterator<Item = &'static Package> {
     PACKAGES
         .iter()
-        .filter(|p| !p.is_nr() && crate::platform::runtime_allowed(p.id))
+        .filter(|p| !matches!(p.source, Source::Local) && !p.is_nr() && crate::platform::runtime_allowed(p.id))
 }
 
 pub fn install(app: &AppHandle, root: &Path, id: Option<&str>, batch: &InstallBatch) -> Result<()> {
@@ -901,7 +901,7 @@ pub fn install(app: &AppHandle, root: &Path, id: Option<&str>, batch: &InstallBa
         // connecting and each stalled read; `deadline` bounds the whole transfer.
         .connect_timeout(Duration::from_secs(if automatic { 5 } else { 15 }))
         .read_timeout(Duration::from_secs(if automatic { 45 } else { 900 }))
-        .user_agent("VODKA Launcher/0.7.8")
+        .user_agent("FLOW Launcher/0.1.1")
         .build()?;
     if let Some(id) = id {
         let package = lookup(id)?;

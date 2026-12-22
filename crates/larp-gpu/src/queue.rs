@@ -446,7 +446,7 @@ impl Ahead {
 }
 
 /// Keep the fast path in `release_held` in sync with every source of waits,
-/// including a queue waiting on its first fence (vodka-rdna 66a9a94).
+/// including a queue waiting on its first fence (flow-rdna 66a9a94).
 fn mark_waiting(this: This) {
     let mut waiting = lock(&WAITING);
     if !waiting.contains(&(this as usize)) {

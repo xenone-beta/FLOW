@@ -187,7 +187,7 @@ pub(crate) fn chunk_size() -> u64 {
 fn fullest_first() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     // Opt-in pending further 8 GB fast-drive testing: default-on regressed
-    // Geometry pool peak by +164 to +318 MB on 1080q-60 vodka-gate while
+    // Geometry pool peak by +164 to +318 MB on 1080q-60 flow-gate while
     // 2 MiB tight chunks and 8 MiB heaps alone reduced Geometry below v0.7.7.
     *ENABLED.get_or_init(|| {
         std::env::var("LARP_GEOMETRY_FULLEST_FIRST").is_ok_and(|v| {

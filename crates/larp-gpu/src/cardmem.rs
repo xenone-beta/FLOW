@@ -136,7 +136,7 @@ impl Figures {
 
     /// Adapted from Testgithub-cpu's VODKA #1377. Keep the nearest band
     /// whole within the margin. Sustained overruns can reach level 4
-    /// even without refusals (VGLALALA's vodka-rdna 9cd83d07).
+    /// even without refusals (VGLALALA's flow-rdna 9cd83d07).
     fn pressure_floor(&self) -> u32 {
         if self.over_budget() {
             MOST_PRESSURE

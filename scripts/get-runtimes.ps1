@@ -2,7 +2,7 @@
 .SYNOPSIS
 Downloads and verifies the Windows x64 runtimes from their publishers.
 .PARAMETER Destination
-Directory containing vodka.exe. Defaults to the parent of the scripts directory.
+Directory containing flow.exe. Defaults to the parent of the scripts directory.
 .PARAMETER Components
 Runtimes to install as an array or comma-separated list.
 Defaults to D3D12, DLSS, Streamline, MFG, FSR, XeSS, and SDL3.
@@ -76,7 +76,7 @@ $runtimes = @{
         Label = 'NVIDIA Reflex 2 Frame Warp 310.7'
         Folder = 'dlss'
         Signer = 'NVIDIA Corporation'
-        Base = 'https://github.com/skuza-oss/vodka-runtimes/releases/download/latewarp-310.7'
+        Base = 'https://github.com/xenone-beta/FLOW-runtimes/releases/download/latewarp-310.7'
         Files = @(
             (New-RuntimeFile 'nvngx_latewarp.dll' '4cd075c1602458f731480db39c8c84965fb15c36e77c5ecc3304a6c199a893d2')
         )
