@@ -41,3 +41,10 @@ html, body {
     opacity: 0;
   }
 }
+#boot-splash { background:radial-gradient(ellipse at 50% 45%,#12362f 0%,#091213 47%,#080b10); color:#ecfff8 }
+#boot-splash .boot-splash-word { font:800 21px/1.4 system-ui,sans-serif; letter-spacing:.14em; color:inherit }
+.boot-splash-lockup::after { content:""; width:220px; height:3px; border-radius:8px; background:linear-gradient(90deg,#234039 30%,#63ffd0,#234039 70%) 0 0/250% 100% }
+@media(prefers-reduced-motion:no-preference) {
+ .boot-splash-lockup::after { animation:flow-loading 1.4s linear infinite }
+ @keyframes flow-loading { from { background-position:100% 0 } to { background-position:0 0 } }
+}

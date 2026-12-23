@@ -31,6 +31,7 @@ type NoticeAction = { label: string; action: string; primary?: boolean }
 // Bootstrap supplies boot and config before any page is mounted.
 class LauncherState {
   flowLite = false
+  flowStreaming = false
   boot!: Bootstrap
   config!: Config
   tab: Tab = 'Settings'

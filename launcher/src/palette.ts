@@ -258,7 +258,12 @@ function variant(id: PresetId, name:string, bg:string, surface:string, accent:st
 export const FLOW_THEMES = [
   variant('arctic','Arctic','#091421','#152637','#82dcff'),
   variant('amethyst','Amethyst','#151022','#251c34','#cdabff'),
-  variant('sunset','Sunset','#1d1215','#302022','#ffac82')
+  variant('sunset','Sunset','#1d1215','#302022','#ffac82'),
+  variant('carbon','Carbon','#131518','#212429','#ced4dd'),
+  variant('aurora','Aurora','#061a21','#123038','#59f6cf'),
+  variant('sakura','Sakura','#20151e','#362131','#ffaad2'),
+  variant('midnight','Midnight','#090e24','#191f3d','#99abff'),
+  variant('oled','OLED Black','#000000','#0c0c0c','#ebfbff')
 ]
 export const PICKER_THEMES = [...PALETTE_PRESETS, ...FLOW_THEMES]
 const ALL_PRESETS = [...PICKER_THEMES, ...LEGACY_PRESETS]

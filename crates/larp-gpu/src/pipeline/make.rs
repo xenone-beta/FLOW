@@ -3355,7 +3355,10 @@ fn worker_count() -> (WorkerPlan, Option<usize>) {
         let lite_cap = (logical / 2).clamp(1, 6);
         cap = Some(cap.unwrap_or(lite_cap).min(lite_cap));
     }
-    let plan = worker_plan(logical, ram_gib, asked, cap, avail_phys, in_world, recover);
+    let mut plan = worker_plan(logical, ram_gib, asked, cap, avail_phys, in_world, recover);
+    if asked.is_none() && in_world.is_none() && crate::flow_stream::enabled() {
+        plan.steady = crate::flow_stream::workers(plan.steady, logical, avail_phys);
+    }
     tracing::info!(
         workers = plan.steady, while_held = plan.initial, logical,
         ram_gib = ?ram_gib, avail_phys_mb = ?avail_phys.map(|b| b >> 20),

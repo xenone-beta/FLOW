@@ -82,6 +82,8 @@ pub struct LaunchOptions {
     /// Per-run hint from the UI, never embedded in exported profiles.
     #[serde(skip_serializing)]
     pub flow_lite: bool,
+    #[serde(skip_serializing)]
+    pub flow_streaming: bool,
     pub console: String,
     pub resolution: String,
     pub skip_intro: bool,
@@ -131,6 +133,7 @@ impl LaunchOptions {
         let defaults = Self::default();
         Self {
             flow_lite: false,
+            flow_streaming: false,
             mfg_unlocker: defaults.mfg_unlocker,
             ultimate_edition: defaults.ultimate_edition,
             vice_city_pack: defaults.vice_city_pack,
@@ -165,6 +168,7 @@ impl Default for LaunchOptions {
     fn default() -> Self {
         Self {
             flow_lite: false,
+            flow_streaming: false,
             console: "series-s".into(),
             resolution: DEFAULT.into(),
             skip_intro: true,
@@ -317,7 +321,13 @@ impl Config {
         match fs::read_to_string(&path) {
             Ok(json) => {
                 // Windows editors may add a UTF-8 byte order mark on each save.
-                serde_json::from_str(json.trim_start_matches('\u{feff}'))
+                let json = json.trim_start_matches('\u{feff}');
+                let header: serde_json::Value = serde_json::from_str(json)
+                    .with_context(|| format!("Reading {}", path.display()))?;
+                if let Some(schema) = header.get("flowSchema") {
+                    ensure!(schema.as_u64() == Some(1), "Unsupported FLOW settings version");
+                }
+                serde_json::from_str(json)
                     .map(Some)
                     .with_context(|| format!("Reading {}", path.display()))
             }
@@ -370,7 +380,10 @@ impl Config {
         let saved = &crate::platform::for_storage(self);
         #[cfg(windows)]
         let saved = self;
-        let mut bytes = serde_json::to_vec_pretty(saved)?;
+        // Preserve the previous top-level keys so 0.2.0 can read a rolled-back installation.
+        let mut payload = serde_json::to_value(saved)?;
+        payload["flowSchema"] = serde_json::json!(1);
+        let mut bytes = serde_json::to_vec_pretty(&payload)?;
         bytes.push(b'\n');
         settings::atomic_write(&base.join("launcher-config.json"), &bytes)
     }
@@ -758,6 +771,23 @@ mod tests {
             config.validate().unwrap_err().to_string(),
             "Choose a supported DLSS INT8 mode"
         );
+    }
+
+    #[test]
+    fn flow_schema_legacy_roundtrip() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path();
+        let path = base.join("launcher-config.json");
+        fs::write(&path, r#"{"language":"ru","launch":{"vsync":true}}"#).unwrap();
+        let old = Config::read_saved(base).unwrap().unwrap();
+        old.save(base).unwrap();
+        let saved: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(saved["flowSchema"], 1);
+        assert_eq!(saved["language"], "ru");
+        assert_eq!(saved["launch"]["vsync"], true);
+        assert_eq!(Config::read_saved(base).unwrap().unwrap(), old);
+        fs::write(&path, r#"{"flowSchema":2}"#).unwrap();
+        assert!(Config::read_saved(base).is_err());
     }
 
     #[test]

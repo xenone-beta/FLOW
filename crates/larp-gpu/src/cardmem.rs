@@ -126,7 +126,10 @@ impl Figures {
     /// of it, at least [`MARGIN_LEAST`].
     /// (LarpCity PR #5691.)
     pub(crate) fn target(&self) -> u64 {
-        self.budget.saturating_sub((self.budget / 32).max(MARGIN_LEAST))
+        let extra = if crate::flow_stream::enabled() && ASKED.load(Relaxed) == 0 {
+            crate::flow_stream::extra(self.budget)
+        } else { 0 };
+        self.budget.saturating_sub((self.budget / 32).max(MARGIN_LEAST) + extra)
     }
 
     /// Respect a lower launch budget. A zero DXGI budget gives no usable limit.

@@ -1,4 +1,5 @@
-import { sidebar, toggleOption, lite, toggleLite, chooseChannel, activity, shiftMonth, rpcId, setRpcId, words } from './flow'
+import { applyAppearance } from './dashboard'
+import { write as writeFlow, streaming, toggleStreaming, sidebar, toggleOption, lite, toggleLite, chooseChannel, activity, shiftMonth, rpcId, setRpcId, words } from './flow'
 import { parents } from './pages/settings/sections'
 import { requiredSetupFailure, syncRunnerControls } from './runner-settings'
 import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip } from './actionbar'
@@ -575,7 +576,9 @@ async function launchProcess(kind: ProcessKind, playAfter = false, recovery = fa
     const config = recovery && kind === 'play'
       ? { ...state.config, launch: { ...state.config.launch, disableNativeMods: true, useMfgUnlocker: false } }
       : state.config
-    const effective = state.flowLite ? { ...config, launch:{ ...config.launch, flowLite:true } } : config
+    const effective = state.flowLite || state.flowStreaming
+      ? { ...config, launch:{ ...config.launch, flowLite:!!state.flowLite, flowStreaming:!!state.flowStreaming } }
+      : config
     await invoke<void>('start_process', { config:effective, kind, changes: {} })
   } catch (error) {
     if (kind === 'shaders') setPlayWhenDone(false)
@@ -628,7 +631,11 @@ function selectTab(destination: string, focus = false): void {
     if (state.notice && !state.notice.error) setNotice()
     renderPane()
     const canvas = el('canvas')
-    if (canvas) canvas.scrollTop = 0
+    if (canvas) {
+      canvas.scrollTop = 0
+      if (typeof canvas.animate === "function" && !state.flowLite && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        canvas.animate?.([{opacity:.55,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:190,easing:'ease-out'})
+    }
     if (state.tab === 'Settings' || state.tab === 'Play') void refreshSettings()
     if (state.tab === 'System') {
       void refreshPcChecks().then(updateSystemBadge)
@@ -711,6 +718,12 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     return
   }
   if (name === 'recovery-play') return launchProcess('play',false,true)
+  if (name === 'flow-fold') {
+    writeFlow('compact',document.documentElement.classList.contains('flow-compact')?'0':'1')
+    applyAppearance()
+    triggerBtn?.setAttribute('aria-expanded',String(!document.documentElement.classList.contains('flow-compact')))
+    return
+  }
   if (name === 'flow-discord') return toggleDiscord()
   if (name === 'flow-cover') return pickCover()
   if (name === 'flow-reset-cover') {
@@ -732,6 +745,12 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     renderPane()
     drawUpdateUi()
     await checkForUpdates(true)
+    return
+  }
+  if (name === 'flow-stream') {
+    toggleStreaming()
+    state.flowStreaming = streaming()
+    renderPane()
     return
   }
   if (name === 'flow-lite') {
@@ -1017,8 +1036,8 @@ function fitShell(): void {
 function toggleDiscord(): void {
   const id = rpcId() ? '' : '1584935146769874997'
   setRpcId(id)
-  if (state.process?.active && state.process.kind==='play')
-    void invoke('discord_presence',{id:id||null}).catch(error=>setNotice(error,true))
+  if (state.process?.active && ['play','shaders'].includes(state.process.kind))
+    void invoke('discord_presence',{id:id||null,shaders:state.process.kind==='shaders'}).catch(error=>setNotice(error,true))
   renderPane()
 }
 
@@ -1045,6 +1064,7 @@ function pickCover(): void {
 
 function mountShell(): void {
   document.documentElement.classList.toggle('flow-lite',state.flowLite = lite())
+  state.flowStreaming = streaming()
   state.tab = normalizeTab(state.tab)
   listenForClose()
   window.addEventListener('resize', fitShell)
@@ -1070,6 +1090,7 @@ function mountShell(): void {
           </button>`).join('')}
         </nav>
         <div class="grow" data-tauri-drag-region></div>
+        <button class="btn sm flow-fold" data-action="flow-fold" aria-expanded="${!document.documentElement.classList.contains('flow-compact')}" aria-label="${words('Свернуть или раскрыть меню','Toggle sidebar')}">⇤</button>
         <span class="flow-version" dir="ltr" data-tauri-drag-region>BETA · ${esc(state.boot.appVersion)}</span>
       </header>
       <div id="section-tabs" class="tabs" hidden></div>

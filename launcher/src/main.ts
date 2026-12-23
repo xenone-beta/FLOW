@@ -1,3 +1,4 @@
+import { initAppearance, startDashboard } from './dashboard'
 import { recordStatus, played, rpcId, lite, sample, activity, expandSession } from './flow'
 import { editRunner, resolvePendingImport, runRunnerAction } from './runner-actions'
 import type { DiagnosticLogLine, DiagnosticStatus } from './api/diagnostics'
@@ -534,9 +535,11 @@ async function refreshSetup(): Promise<void> {
 
 function handleProcessStatus(payload: DiagnosticStatus): void {
   const wasActive = !!state.process?.active
-  if (recordStatus(payload,Date.now(),state.config?.activeProfile)) {
+  if (wasActive !== !!payload.active || state.process?.kind !== payload.kind) {
     const id = rpcId()
-    if (id) void invoke('discord_presence',{id:payload.active ? id : null}).catch(error=>setNotice(error,true))
+    if (id) void invoke('discord_presence',{id:payload.active && ['play','shaders'].includes(payload.kind) ? id : null,shaders:payload.kind==='shaders'}).catch(error=>setNotice(error,true))
+  }
+  if (recordStatus(payload,Date.now(),state.config?.activeProfile)) {
     const panel = document.getElementById('session-overview')
     if (panel && !payload.active) { panel.innerHTML = activity(); void latestSave() }
   }
@@ -589,7 +592,9 @@ async function main(): Promise<void> {
     playBrandIntro()
     await resolvePendingImport(app)
   }
+  initAppearance()
   mountShell()
+  startDashboard()
   state.definitions = new Map(state.boot.definitions.map(def => [def.key, def]))
 
   await Promise.all([

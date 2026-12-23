@@ -1,3 +1,4 @@
+import { dashboard } from '../dashboard'
 import { currentSaves } from '../api/saves'
 import { played, activity, lite, words } from '../flow'
 import { currentFit } from '../vram-fit'
@@ -245,12 +246,28 @@ function homeMetrics(): string {
 
 function renderHome(): string {
   if (state.firstRunPending) return renderFirstRunSetup()
-  const lines = lite() ? "" : Array.from({length: 17}, (_,i) =>
-    `<path d="M0 ${84+i*5} C140 ${-60+i*8},195 ${245-i*4},385 ${28+i*6} S590 ${210-i*7},710 ${12+i*4}"/>`).join('')
+  const lines = lite() ? '' : `
+    <defs>
+      <linearGradient id="flow-dusk" x2="0" y2="1">
+        <stop stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".12"/>
+      </linearGradient>
+      <pattern id="flow-towers" width="9" height="8" patternUnits="userSpaceOnUse">
+        <rect width="9" height="8" fill="var(--bg)" stroke="none"/><path d="M2 3h4" stroke="var(--accent)" stroke-opacity=".3"/>
+      </pattern>
+    </defs>
+    <g stroke="none">
+      <circle cx="451" cy="85" r="63" fill="url(#flow-dusk)"/>
+      <path fill="var(--bg-elevated)" d="M0 122L180 69 230 99 300 60 461 122 564 62 600 81 700 40V180H0Z"/>
+      <path fill="url(#flow-towers)" d="M0 140H178V94H220V120H260V60H278V52H286V60H301V105H318V74H350V124H374V90H392V139H497V95H525V104H550V72H566V42H574V24H578V42H593V111H621V58H660V95H700V180H0Z"/>
+      <path fill="var(--bg)" d="M0 140H700V180H0Z"/>
+    </g>
+    <path d="M150 140H700M282 180Q290 156 433 146T376 131M640 180Q548 154 464 146T414 131" stroke-width="2"/>
+    <path d="M461 180Q396 159 454 148" stroke-dasharray="9 6" stroke-width="3"/>`
   return `<section class="flow-home">
-    <div class="flow-hero"><svg viewBox="0 0 700 180" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
+    <div class="flow-hero"><svg viewBox="0 0 700 180" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">${lines}</svg>
       <strong>FLOW / ${lite() ? "LITE" : "BETA"} · ${esc(state.boot.appVersion)}</strong><div id="flow-status">${homeStatus()}</div><div id="flow-playtime">${played()}</div>
       <button class="btn sm" hidden data-tab="Saves" id="flow-save"></button></div>
+    ${dashboard()}
     <div class="flow-home-options"><label for="play-profile">${tx('Settings profile')}</label>${renderProfileSelect('play-profile')}
       <button class="btn sm" data-jump-settings="graphics">${tx('Graphics')}</button>
       <button class="btn sm" data-jump-settings="display">${tx('Display')}</button></div>

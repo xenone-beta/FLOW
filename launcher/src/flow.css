@@ -175,3 +175,30 @@
 .flow-lite #canvas,.flow-lite .flow-home .flow-hero { background:var(--bg) }
 #flow-save { margin-top:10px; height:auto; font-size:12px; background:var(--surface); color:var(--fg) }
 #flow-save[hidden] { display:none }
+
+/* FLOW 0.2.1 */
+.flow-fold { display:none }
+.flow-side .top { background:color-mix(in srgb,var(--bg-elevated) var(--flow-glass,86%),transparent); backdrop-filter:blur(16px); gap:clamp(9px,2.2vh,22px) }
+@media(min-width:1131px) {
+  .flow-side .flow-fold { display:grid; place-items:center; width:36px; min-height:30px; font-size:20px; align-self:center }
+  .flow-compact .flow-side { --rail:72px }
+  .flow-compact .flow-side .top { padding-inline:6px }
+  .flow-compact .flow-side :is(.flow-label,.brand b,.flow-version) { display:none }
+  .flow-compact .flow-side .nav .nv { justify-content:center }
+  .flow-compact .flow-fold { transform:rotate(180deg) }
+}
+.flow-home .flow-hero {
+  min-height:clamp(192px,29vh,330px); display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  background:radial-gradient(ellipse at 86% 32%,color-mix(in srgb,var(--accent) 32%,transparent),transparent 52%),linear-gradient(125deg,var(--bg-elevated),var(--mist));
+}
+.flow-home .flow-hero strong { font:800 clamp(18px,2vw,30px)/1.3 Archivo,var(--font-sans); letter-spacing:.06em }
+.flow-home .flow-hero svg { height:100%; top:0; width:86%; transform:none; opacity:.88; mask-image:linear-gradient(90deg,transparent 15%,black 70%) }
+.flow-live:not([hidden]) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px }
+.flow-live > div { padding:14px 14px 0; overflow:hidden; border:1px solid var(--border); color:var(--fg-muted); font:600 12px/1.3 var(--font-sans); font-variant-numeric:tabular-nums }
+.flow-live b { float:right; color:var(--fg) }
+.flow-live svg { display:block; margin:9px -14px 0; width:calc(100% + 28px); height:30px; background:linear-gradient(transparent,color-mix(in srgb,var(--accent) 8%,transparent)) }
+.flow-live polyline { fill:none; stroke:var(--accent); stroke-width:1.75; vector-effect:non-scaling-stroke; stroke-linejoin:round }
+#canvas :is(.flow-live>div,.flow-activity>div,#flow-metrics>div,.card) { background:color-mix(in srgb,var(--bg-elevated) var(--flow-glass,86%),transparent) }
+#canvas :is(.flow-live>div,.flow-hero,.flow-activity>div,#flow-metrics>div,.card,.look),.app-frame .top .nav .nv { border-radius:var(--flow-radius,18px) }
+.flow-options input[type=range] { width:min(190px,24vw); accent-color:var(--accent) }
+@media(max-width:850px) { .flow-live:not([hidden]) { grid-template-columns:1fr 1fr } }

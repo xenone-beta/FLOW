@@ -5,8 +5,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import { FLOW_THEMES, buildThemeForPreset, detectActivePreset, resolveEffectiveTokens } from '../src/palette.ts'
 
-function session() {
-  const values = new Map()
+function session(values = new Map()) {
   const src = readFileSync(new URL('../src/flow.ts',import.meta.url),'utf8')
   const js = ts.transpile(src,{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022})
   const api = {}
@@ -74,4 +73,41 @@ test('activity handles midnight, weighted FPS and frame spikes over multiple win
   assert.match(feb,/1% Low 23/)
   assert.match(feb,/This month · 00:00:30/)
   assert.match(s.activity(new Date(2026,2,1)),/This month · 00:00:30/)
+})
+
+test('FLOW v1 preferences migrate and streaming remains an independent choice',()=>{
+  const values=new Map([['flow.nav','top'],['flow.lite','yes'],['flow.channel','stable']])
+  const s=session(values)
+  assert.equal(s.sidebar(),false)
+  assert.equal(s.lite(),true)
+  assert.equal(s.streaming(),false)
+  s.toggleStreaming()
+  const reload=session(values)
+  assert.equal(reload.streaming(),true)
+  assert.equal(reload.lite(),true)
+  assert.equal(reload.channel(),'stable')
+  assert.equal(JSON.parse(values.get('flow.settings.v1')).nav,'top')
+})
+
+test('Activity and Benchmark stay within a render budget with 200 long sessions',()=>{
+  const s=session()
+  const date=new Date(2026,1,1)
+  for(let n=0;n<200;n++) {
+    const at=+date+n*3600000
+    s.recordStatus({kind:'play',active:true},at)
+    for(let i=0;i<100;i++) s.sample('times between presents over 300 frames: total interval 5000000 us; FLOW stats 0 42 21 1000 3000 8000')
+    s.recordStatus({kind:'play',active:false},at+3600000)
+  }
+  const render=()=>s.activity(date)
+  assert.match(render(),/Sessions · 200/)
+  const times=[]
+  for(let i=0;i<12;i++){
+    const start=performance.now()
+    const html=render()
+    times.push(performance.now()-start)
+    assert.equal((html.match(/title="60 FPS"/g)||[]).length,90)
+  }
+  const median=times.sort((a,b)=>a-b)[6]
+  console.log('FLOW activity median ms',median)
+  assert.ok(median<100,'Activity rendering exceeded 100 ms median')
 })

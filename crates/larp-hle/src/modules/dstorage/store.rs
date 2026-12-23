@@ -154,6 +154,7 @@ struct Store {
     low_space_logged: AtomicBool,
     pending: AtomicU64,
     queue_limit: u64,
+    streaming: bool,
     dropped: AtomicU64,
     over_cap: AtomicU64,
 }
@@ -178,6 +179,7 @@ impl Store {
             low_space_logged: AtomicBool::new(false),
             pending: AtomicU64::new(0),
             queue_limit: QUEUE_BYTES,
+            streaming: false,
             dropped: AtomicU64::new(0),
             over_cap: AtomicU64::new(0),
         }
@@ -309,6 +311,10 @@ pub(crate) fn open(dir: PathBuf) {
     if std::env::var_os("FLOW_LITE").is_some() {
         store.queue_limit = 64 << 20;
         store.free_floor = store.free_floor.max(8 << 30);
+    }
+    if std::env::var_os("FLOW_STREAMING").is_some_and(|s| s == "1") {
+        store.streaming = true;
+        store.queue_limit = store.queue_limit.min(96 << 20);
     }
     if STORE.set(store).is_err() {
         return;
@@ -1073,7 +1079,19 @@ impl Wanted<'_> {
             path: self.file.path.clone(),
             bytes,
         };
-        let mut queue = store.queue.lock().unwrap_or_else(|e| e.into_inner());
+        // Never block a streaming worker on optional write-back in this mode.
+        let mut queue = if store.streaming {
+            match store.queue.try_lock() {
+                Ok(q) => q,
+                Err(std::sync::TryLockError::Poisoned(err)) => err.into_inner(),
+                Err(std::sync::TryLockError::WouldBlock) => {
+                    store.dropped.fetch_add(1, Relaxed);
+                    return;
+                }
+            }
+        } else {
+            store.queue.lock().unwrap_or_else(|e| e.into_inner())
+        };
         if !store.writing.load(Acquire) {
             return;
         }

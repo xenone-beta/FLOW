@@ -12,15 +12,19 @@ fn send(out: &mut impl Write, opcode: u32, data: &[u8]) -> io::Result<()> {
     out.write_all(&packet)
 }
 
-fn activity(start: u64) -> Value {
+fn activity(start: u64, shaders: bool) -> Value {
     json!({"cmd":"SET_ACTIVITY","nonce":format!("flow-{start}"),
         "args":{"pid":std::process::id(), "activity":{
-            "details":"Playing with FLOW", "timestamps":{"start":start}
+            "details":if shaders { "Preparing shaders" } else { "In game" },
+            "state":concat!("FLOW ",env!("CARGO_PKG_VERSION")," BETA"),
+            "assets":{"large_image":"https://raw.githubusercontent.com/xenone-beta/FLOW/main/launcher/src-tauri/icons/icon.png","large_text":"FLOW"},
+            "buttons":[{"label":"FLOW on GitHub","url":"https://github.com/xenone-beta/FLOW"}],
+             "timestamps":{"start":start}
         }}})
 }
 
 #[cfg(windows)]
-fn connection(id: &str, start: u64, stop: &mpsc::Receiver<()>) -> io::Result<bool> {
+fn connection(id: &str, start: u64, shaders: bool, stop: &mpsc::Receiver<()>) -> io::Result<bool> {
     use std::{fs::OpenOptions, os::windows::io::AsRawHandle, ptr::null_mut, time::Instant};
     #[link(name = "kernel32")]
     unsafe extern "system" {
@@ -64,7 +68,7 @@ fn connection(id: &str, start: u64, stop: &mpsc::Receiver<()>) -> io::Result<boo
                     let msg: Value = serde_json::from_slice(body)?;
                     if msg["evt"] == "ERROR" { return Ok(false); }
                     if !ready && msg["evt"] == "READY" {
-                        send(&mut pipe, 1, &serde_json::to_vec(&activity(start))?)?;
+                        send(&mut pipe, 1, &serde_json::to_vec(&activity(start, shaders))?)?;
                         ready = true;
                     }
                 }
@@ -81,7 +85,7 @@ fn valid(id: &str) -> bool {
     (17..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit()) && id.parse::<u64>().is_ok()
 }
 
-pub fn set(id: Option<String>) -> Result<(), String> {
+pub fn set(id: Option<String>, shaders: bool) -> Result<(), String> {
     let mut guard = WORKER.lock().map_err(|_| "Discord RPC unavailable")?;
     if let Some(tx) = guard.take() { let _ = tx.send(()); }
     let Some(id) = id else { return Ok(()) };
@@ -92,7 +96,13 @@ pub fn set(id: Option<String>) -> Result<(), String> {
         let (tx, rx) = mpsc::channel();
         std::thread::Builder::new().name("flow-presence".into()).spawn(move || {
             loop {
-                if matches!(connection(&id, start, &rx), Ok(true)) { break; }
+                // Do not let a previous shader session clear a newer game status.
+                static IPC: Mutex<()> = Mutex::new(());
+                {
+                    let _ipc = IPC.lock().unwrap_or_else(|e| e.into_inner());
+                    if !matches!(rx.try_recv(), Err(mpsc::TryRecvError::Empty)) { break; }
+                    if matches!(connection(&id, start, shaders, &rx), Ok(true)) { break; }
+                }
                 if !matches!(rx.recv_timeout(Duration::from_secs(20)), Err(mpsc::RecvTimeoutError::Timeout)) { break; }
             }
         }).map_err(|e| e.to_string())?;
@@ -109,10 +119,15 @@ mod tests {
         assert!(valid("123456789012345678"));
         assert!(!valid("12345678901234567a"));
         let mut bytes = vec![];
-        let payload = serde_json::to_vec(&activity(123)).unwrap();
+        let payload = serde_json::to_vec(&activity(123,false)).unwrap();
         send(&mut bytes, 1, &payload).unwrap();
         assert_eq!(&bytes[..4], &[1,0,0,0]);
         assert_eq!(u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize, payload.len());
-        assert_eq!(activity(123)["args"]["activity"],json!({"details":"Playing with FLOW","timestamps":{"start":123}}));
+        let a = &activity(123,false)["args"]["activity"];
+        assert_eq!(a["timestamps"]["start"],123);
+        assert_eq!(a["buttons"][0]["url"],"https://github.com/xenone-beta/FLOW");
+        assert_eq!(a["details"],"In game");
+        assert_eq!(activity(123,true)["args"]["activity"]["details"],"Preparing shaders");
+        assert_eq!(a.as_object().unwrap().len(),5);
     }
 }

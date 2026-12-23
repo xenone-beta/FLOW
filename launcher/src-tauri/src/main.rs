@@ -5,6 +5,7 @@ mod budget;
 mod config;
 mod cpu;
 mod diagnostics;
+mod dashboard;
 mod first_run;
 mod hardware;
 mod instance;
@@ -692,7 +693,7 @@ async fn import_runtime(
 }
 
 #[tauri::command]
-fn discord_presence(id: Option<String>) -> Reply<()> { presence::set(id) }
+fn discord_presence(id: Option<String>, shaders: bool) -> Reply<()> { presence::set(id, shaders) }
 
 #[tauri::command]
 async fn check_update(channel: String) -> Reply<updater::UpdateInfo> {
@@ -1005,6 +1006,7 @@ fn main() {
             platform::install_compiler_ipc,
             platform::import_launcher_settings,
             hardware_info,
+            dashboard::dashboard_stats,
             check_path,
             first_run::inspect_game_dir,
             save_config,

@@ -14,7 +14,7 @@ async function open(startupStatus, duringLoad = []) {
   const listeners = new Map(), notices = [], chrome = []
   let mounted = false
   const state = {
-    recordStatus() {}, document: { getElementById: () => null },
+    rpcId() { return '' }, recordStatus() {}, document: { getElementById: () => null },
     async listen(name, handler) { listeners.set(name, handler) },
     async invoke(name) {
       assert.equal(name, 'bootstrap')
@@ -25,7 +25,7 @@ async function open(startupStatus, duringLoad = []) {
       for (const payload of duringLoad) listeners.get('process-status')({ payload })
     },
     tab: 'Play', telemetry: {}, window: { addEventListener() {}, setTimeout() {} },
-    mountShell() {}, startBootSplash() {}, playBrandIntro() {}, wireEvents() {}, applyThemeToDocument() {}, applyUiScale() {},
+    initAppearance() {}, startDashboard() {}, mountShell() {}, startBootSplash() {}, playBrandIntro() {}, wireEvents() {}, applyThemeToDocument() {}, applyUiScale() {},
     renderPane() { mounted = true }, syncWindowMaxState() {}, drawUpdateUi() {},
     refreshReady() {}, refreshSettings() {}, refreshBindings() {}, refreshSetup() {},
     async detectHardware() {}, resetLiveMetrics() {},

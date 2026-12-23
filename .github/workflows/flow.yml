@@ -29,6 +29,12 @@ jobs:
           npm install --global pnpm@11
           if ($LASTEXITCODE) { exit 1 }
           rustup show active-toolchain
+      - name: Check streaming budgets before packaging
+        shell: pwsh
+        run: |
+          rustc --edition 2024 --test crates/larp-gpu/src/flow_stream.rs -o "$env:RUNNER_TEMP/streaming.exe"
+          if ($LASTEXITCODE) { exit 1 }
+          & "$env:RUNNER_TEMP/streaming.exe"
       - name: Compile and verify Windows x64 package
         shell: pwsh
         run: ./scripts/build-release.ps1 -SkipInstaller
@@ -37,7 +43,7 @@ jobs:
         run: |
           $env:FLOW_TEST_ARCHIVE = (Resolve-Path "dist/FLOW-*-BETA-win64.zip").Path
           $env:CARGO_TARGET_DIR = "$PWD/target/launcher"
-          cargo test --release --locked --manifest-path launcher/src-tauri/Cargo.toml -- updater::history::tests presence::tests
+          cargo test --release --locked --manifest-path launcher/src-tauri/Cargo.toml -- updater::history::tests presence::tests flow_schema_legacy_roundtrip
       - name: Test FLOW HUD and memory thresholds
         run: cargo test --locked -p larp-overlay --lib
       - name: Test launcher

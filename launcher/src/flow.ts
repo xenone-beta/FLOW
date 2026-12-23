@@ -3,10 +3,27 @@ import { esc } from './ui'
 import type { DiagnosticStatus } from './api/diagnostics'
 
 export function words(ru: string, en: string) { return getLanguage() === 'ru' ? ru : en }
-function read(key: string) {
+// Only lightweight UI preferences are grouped. Covers and session data
+// remain independent, so a slider never rewrites the activity history.
+const preferenceKeys = ['nav','automatic','channel','lite','discord','streaming','glass','radius','compact']
+const prefs:Record<string,string> = {}
+try {
+  const saved = JSON.parse(localStorage.getItem('flow.settings.v1') || '{}')
+  for (const key of preferenceKeys) {
+    const value = saved?.[key] ?? localStorage.getItem('flow.'+key)
+    if (typeof value === 'string') prefs[key] = value
+  }
+  localStorage.setItem('flow.settings.v1', JSON.stringify(prefs))
+} catch { /* use legacy values if storage was full */ }
+export function read(key: string) {
+  if (preferenceKeys.includes(key) && prefs[key] !== undefined) return prefs[key]
   try { return localStorage.getItem('flow.' + key) } catch { return null }
 }
-function write(key: string, value: string) {
+export function write(key: string, value: string) {
+  if (preferenceKeys.includes(key)) {
+    prefs[key] = value
+    try { localStorage.setItem('flow.settings.v1', JSON.stringify(prefs)) } catch { /* session only */ }
+  }
   try { localStorage.setItem('flow.' + key, value) } catch { /* portable storage unavailable */ }
 }
 export const sidebar = () => read('nav') !== 'top'
@@ -16,12 +33,17 @@ export function preferences(windows: boolean) {
     `<button type="button" class="btn sm" data-action="${action}">${esc(text)}</button>`
   const row = (label: string, content: string) =>
     `<div class="setting-row"><div class="setting-info"><span class="setting-label">${label}</span></div><div class="setting-control-cell flow-options">${content}</div></div>`
-  return row(words('Навигация','Navigation'), button('flow-nav', sidebar() ? words('Слева','Left') : words('Сверху','Top'))) +
+  const slider = (key:string,label:string,min:number,max:number,base:number) =>
+    row(label,`<input type="range" aria-label="${label}" data-flow-style="${key}" min="${min}" max="${max}" value="${Number(read(key)??base)}">`)
+  return slider('glass',words('Непрозрачность панелей','Panel opacity'),50,100,86) +
+    slider('radius',words('Скругление','Corner radius'),0,28,18) +
+    row(words('Навигация','Navigation'), button('flow-nav', sidebar() ? words('Слева','Left') : words('Сверху','Top'))) +
     row(words('Обложка главной','Home cover'),button('flow-cover',words('Выбрать','Choose')) + button('flow-reset-cover',words('Сбросить','Reset'))) +
+    row(words('FLOW Streaming · запас VRAM и лимиты CPU и RAM при движении','FLOW Streaming · VRAM headroom and CPU/RAM limits'),button('flow-stream', streaming()?words('Вкл','On'):words('Выкл','Off'))) +
     row(words('FLOW Lite · облегчённый интерфейс и лимит потоков','FLOW Lite · fewer effects, logs and compiler threads'),button('flow-lite', lite()?words('Вкл','On'):words('Выкл','Off'))) +
     (windows ? row(words('Канал обновлений','Update channel'),['stable','beta','alpha'].map(c=>
       `<button class="btn sm ${channel()===c?'primary':''}" aria-pressed="${channel()===c}" data-action="channel-${c}">${c.toUpperCase()}</button>`).join('')) +
-      row(words('Discord RPC · показывать статус игры и время','Discord RPC · share game status and elapsed time'),button('flow-discord',rpcId()?words('Вкл','On'):words('Выкл','Off'))) +
+      row(words('Discord RPC 2.0 · игра, шейдеры и время','Discord RPC 2.0 · game, shaders and time'),button('flow-discord',rpcId()?words('Вкл','On'):words('Выкл','Off'))) +
       row(words('Автоустановка при запуске с перезапуском FLOW','Auto-install and restart FLOW at startup'),
       button('flow-auto', automatic() ? words('Вкл','On') : words('Выкл','Off')) + button('previous-versions', t('Other versions'))) : '') +
     row(words('Последний успешный запуск','Last successful session'),button('profile-recover',words('Восстановить в новом профиле','Restore as new profile'))) +
@@ -48,6 +70,7 @@ export function recordStatus(status: DiagnosticStatus, now = Date.now(), profile
     if (start !== undefined) return
     start = now
     report = blankReport()
+    report.stream = streaming()
     activeProfile = profile
     return true
   }
@@ -92,6 +115,8 @@ export function channel(): string {
 export function chooseChannel(value:string) {
   if (['alpha','beta','stable'].includes(value)) write('channel',value)
 }
+export const streaming = () => read('streaming') === 'yes'
+export const toggleStreaming = () => write('streaming',streaming() ? 'no' : 'yes')
 export const lite = () => read('lite') === 'yes'
 export const toggleLite = () => write('lite',lite() ? 'no' : 'yes')
 export const rpcId = () => read('discord') || ''
@@ -102,7 +127,7 @@ export function setRpcId(value:string) {
 }
 
 function blankReport() {
-  return {frames:0,us:0,slow:0,ram:0,vram:0,pressure:0,worst1:0,worst01:0,series:[] as number[]}
+  return {stream:false,frames:0,us:0,slow:0,ram:0,vram:0,pressure:0,worst1:0,worst01:0,series:[] as number[]}
 }
 let report = blankReport()
 type Session = ReturnType<typeof blankReport> & {at:number; duration:number; failed:boolean; profile:string}
@@ -141,10 +166,11 @@ function summary(s:Session, prev?:Session) {
   const max=Math.max(...points,1)
   const bars=points.map(v=>`<i title="${Number(v)} FPS" style="height:${Math.max(3,Math.round(v/max*100))}%"></i>`).join('')
   return `<div class="flow-report"><b>${esc(s.profile)} · ${clock(s.duration)}</b>
+    ${typeof s.stream==='boolean'?'<small>Streaming · '+(s.stream?'ON':'OFF')+'</small>':''}
     ${rate ? `<strong>${rate.toFixed(1)} FPS ${diff===null ? '' : '<small>('+(diff>=0?'+':'')+diff.toFixed(1)+' FPS)</small>'}</strong>
     <div class="flow-bars" aria-label="FPS">${bars}</div>
     <small>${words('Худшие интервалы','Worst windows')} · 1% Low ${s.worst1 || '—'} · 0.1% Low ${s.worst01 || '—'}<br>
-    RAM ↑ ${gb(s.ram)} · VRAM ↑ ${gb(s.vram)} · &gt;50 ms × ${s.slow}</small>
+    RAM ↑ ${gb(s.ram)} · VRAM ↑ ${gb(s.vram)} · &gt;50 ms × ${s.slow} · ${(s.slow*60e6/s.us).toFixed(1)} ${words('в мин','per min')}</small>
     ${s.pressure>=.9 ? '<p>'+words('Мало свободной VRAM. Проверьте качество текстур.','VRAM pressure. Check texture detail.')+'</p>' : ''}`
     : '<small>'+words('Нет полных интервалов FPS','No complete FPS samples')+'</small>'}
     </div>`

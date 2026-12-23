@@ -1,6 +1,6 @@
 {
   "name": "larp-launcher",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "FLOW desktop launcher for Windows x64",
   "homepage": "https://github.com/xenone-beta/FLOW",

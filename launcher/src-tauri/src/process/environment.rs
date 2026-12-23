@@ -264,6 +264,11 @@ fn build_for_adapter(
         );
     };
     child.env("LARP_SHADER_REPLACE", dir);
+    if kind == Kind::Play && config.launch.flow_streaming {
+        child.env("FLOW_STREAMING", "1");
+    } else {
+        child.env_remove("FLOW_STREAMING");
+    }
     if config.launch.flow_lite {
         child.env("FLOW_LITE", "1");
     } else {
